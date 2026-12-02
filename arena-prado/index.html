@@ -493,15 +493,16 @@ function buildOcclusion() {
   for (const d of decor) {
     if (d.k === 'bld') rect(d, d.x - d.w / 2, d.x + d.w / 2, d.y - d.h * 0.7, d.y, d.style === 'church' ? d.hh * 2.4 : d.hh + (d.style === 'tall' || d.style === 'adobe' || d.style === 'tower' ? 0 : d.h * 0.35));   // huella: ancho w, fondo ~0.7·h hacia el norte de la fachada
     else if (d.k === 'silo' || d.k === 'wtower') rect(d, d.x - 4, d.x + 4, d.y - 6, d.y, 20);
+    else if (d.k === 'turbine') { rect(d, d.x - 1.5, d.x + 1.5, d.y - 1.5, d.y, 82); occGrid.get(Math.floor(d.x / OCC) * 10000 + Math.floor(d.y / OCC)).at(-1).air = 125; }
     else if (d.k === 'fuel') rect(d, d.x - d.r * 0.8, d.x + d.r * 0.8, d.y - d.r * 0.6, d.y, 14);
     else if (d.k === 'tree' && d.v !== 'shrub' && d.v !== 'cactus') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, tree: true, top: (d.v === 'palm' ? 9 : 8) * d.s });
   }
 }
 const eyeH = f => f.def.domain === 'air' ? Math.max(f.alt || 0, f.def.height * 0.9) : f.def.height * 0.9;
 /* tramo del segmento que queda dentro de un rectángulo: [entrada, salida] en 0..1, o null */
-function segRect(x0, y0, x1, y1, o) {
+function segRect(x0, y0, x1, y1, o, m = 0) {
   let a = 0, b = 1;
-  for (const [p, d, lo, hi] of [[x0, x1 - x0, o.x0, o.x1], [y0, y1 - y0, o.y0, o.y1]]) {
+  for (const [p, d, lo, hi] of [[x0, x1 - x0, o.x0 - m, o.x1 + m], [y0, y1 - y0, o.y0 - m, o.y1 + m]]) {
     if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return null; }
     else { let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; a = Math.max(a, u); b = Math.min(b, v); if (a > b) return null; }
   }
@@ -554,8 +555,11 @@ function pushOut(f) {
   }
 }
 function pointBlocked(x, y, r) {
-  const cell = occGrid.get(Math.floor(x / OCC) * 10000 + Math.floor(y / OCC)); if (!cell) return false;
-  return cell.some(o => !o.tree && o.d.st !== 2 && x > o.x0 - r && x < o.x1 + r && y > o.y0 - r && y < o.y1 + r);
+  for (let gx = Math.floor((x - r) / OCC); gx <= Math.floor((x + r) / OCC); gx++) for (let gy = Math.floor((y - r) / OCC); gy <= Math.floor((y + r) / OCC); gy++) {
+    const cell = occGrid.get(gx * 10000 + gy); if (!cell) continue;
+    for (const o of cell) if (!o.tree && o.d.st !== 2 && x > o.x0 - r && x < o.x1 + r && y > o.y0 - r && y < o.y1 + r) return true;
+  }
+  return false;
 }
 /* al chocar con un muro, la velocidad que empuja contra él se convierte en deslizamiento a lo largo (siempre hacia el mismo lado, para rodearlo) */
 function slideVel(f) {
@@ -567,6 +571,146 @@ function slideVel(f) {
   const tx = -w.ny, ty = w.nx, tang = f.vx * tx + f.vy * ty;
   if (Math.abs(tang) > sp * 0.3) f.slide = Math.sign(tang);
   else { if (!f.slide) f.slide = Math.random() < 0.5 ? 1 : -1; f.vx += tx * f.slide * sp * 0.7; f.vy += ty * f.slide * sp * 0.7; }
+}
+
+/* ---------- navegación: A* local ----------
+   Quien camina o rueda planifica su ruta alrededor de los edificios: si el camino recto está libre va recto; si no, busca con A* en una rejilla de 2 m
+   (ventana de ≤150 m alrededor del tramo), alisa la ruta y la sigue por puntos. Replanifica si el objetivo se mueve, cada 2 s (un edificio puede caer)
+   o si se queda atascado. Con la ruta recta o sin ruta, el deslizamiento contra el muro (slideVel) sigue de red de seguridad. */
+const NAVC = 2;
+function segFree(x0, y0, x1, y1, r, maxLen = 1e9) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.01) return true;
+  const Lc = Math.min(L, maxLen), ex = x0 + (x1 - x0) / L * Lc, ey = y0 + (y1 - y0) / L * Lc, n = Math.ceil(Lc / 8), seen = new Set();
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (ex - x0) * i / n, y = y0 + (ey - y0) * i / n, cx = Math.floor(x / OCC), cy = Math.floor(y / OCC);
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+      const cell = occGrid.get(gx * 10000 + gy); if (!cell) continue;
+      for (const o of cell) {
+        if (o.tree || o.d.st === 2 || seen.has(o)) continue; seen.add(o);
+        const h = segRect(x0, y0, ex, ey, o, r); if (h && h[1] - h[0] > 1e-4) return false;
+      }
+    }
+  }
+  return true;
+}
+function planPath(f, gx, gy) {
+  const r = f.def.radius + 0.15, C = NAVC, L = Math.hypot(gx - f.x, gy - f.y);
+  let tx = gx, ty = gy;
+  if (L > 150) { tx = f.x + (gx - f.x) / L * 150; ty = f.y + (gy - f.y) / L * 150; }
+  const M = 40, ox = Math.min(f.x, tx) - M, oy = Math.min(f.y, ty) - M;
+  const W = Math.ceil((Math.abs(tx - f.x) + 2 * M) / C) + 1, H = Math.ceil((Math.abs(ty - f.y) + 2 * M) / C) + 1, N = W * H;
+  const blk = new Uint8Array(N);
+  const bad = (i, j) => {
+    if (i < 0 || j < 0 || i >= W || j >= H) return true;
+    const k = j * W + i;
+    if (!blk[k]) { const x = ox + i * C, y = oy + j * C; blk[k] = (x < WALK.x0 || x > WALK.x1 || y < WALK.y0 || y > WALK.y1 || pointBlocked(x, y, r)) ? 2 : 1; }
+    return blk[k] === 2;
+  };
+  const si = clamp(Math.round((f.x - ox) / C), 0, W - 1), sj = clamp(Math.round((f.y - oy) / C), 0, H - 1);
+  let ti = clamp(Math.round((tx - ox) / C), 0, W - 1), tj = clamp(Math.round((ty - oy) / C), 0, H - 1), adj = false;
+  if (bad(ti, tj)) {   // objetivo dentro de un obstáculo: la celda libre más cercana
+    adj = true; let found = false;
+    for (let k = 1; k <= 10 && !found; k++) for (let di = -k; di <= k && !found; di++) for (let dj = -k; dj <= k; dj++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== k || bad(ti + di, tj + dj)) continue;
+      ti += di; tj += dj; found = true; break;
+    }
+    if (!found) return null;
+  }
+  const g = new Float32Array(N).fill(1e9), fs = new Float32Array(N), par = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const hh = (i, j) => { const dx = Math.abs(i - ti), dy = Math.abs(j - tj); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+  const push = k => { heap.push(k); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (fs[heap[p]] <= fs[heap[i]]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r2 = l + 1; let m = i; if (l < heap.length && fs[heap[l]] < fs[heap[m]]) m = l; if (r2 < heap.length && fs[heap[r2]] < fs[heap[m]]) m = r2; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+    return top;
+  };
+  const s0 = sj * W + si, goal = tj * W + ti;
+  g[s0] = 0; fs[s0] = hh(si, sj); push(s0);
+  let best = s0, bh = fs[s0], end = -1;
+  for (let it = 0; heap.length && it < 9000; it++) {
+    const k = pop(); if (done[k]) continue; done[k] = 1;
+    const i = k % W, j = (k / W) | 0, h0 = hh(i, j);
+    if (h0 < bh) { bh = h0; best = k; }
+    if (k === goal) { end = k; break; }
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const ni = i + di, nj = j + dj;
+      if (bad(ni, nj) || (di && dj && (bad(i + di, j) || bad(i, j + dj)))) continue;
+      const nk = nj * W + ni, ng = g[k] + (di && dj ? 1.414 : 1);
+      if (ng < g[nk]) { g[nk] = ng; par[nk] = k; fs[nk] = ng + hh(ni, nj); push(nk); }
+    }
+  }
+  if (end < 0) { if (best === s0) return null; end = best; }   // sin ruta completa: la celda alcanzable más cercana al objetivo
+  const cells = []; for (let k = end; k !== -1 && k !== s0; k = par[k]) cells.push({ x: ox + (k % W) * C, y: oy + ((k / W) | 0) * C });
+  cells.reverse();
+  if (end === goal && !adj && L <= 150) cells.push({ x: gx, y: gy });
+  // alisado: de cada punto salta al más lejano al que se llega en línea recta
+  const pts = [{ x: f.x, y: f.y }, ...cells], rs = f.def.radius - 0.03, out = [];
+  let i = 0;
+  while (i < pts.length - 1) {
+    let j = pts.length - 1;
+    while (j > i + 1 && !segFree(pts[i].x, pts[i].y, pts[j].x, pts[j].y, rs)) j--;
+    out.push(pts[j]); i = j;
+  }
+  return out.length ? out : null;
+}
+/* siguiente punto al que dirigirse para llegar a (gx, gy) sin chocar */
+function navPoint(f, gx, gy) {
+  let n = f.nav;
+  if (n && SIM.time - n.lt > 1.2) {   // ¿sigue avanzando? si no, está atascado: replanifica
+    if (Math.hypot(f.x - n.lx, f.y - n.ly) < 0.4) n.t = -99;
+    n.lx = f.x; n.ly = f.y; n.lt = SIM.time;
+  }
+  if (!n || Math.hypot(n.gx - gx, n.gy - gy) > 20 || SIM.time - n.t > 2) {
+    const stuck = n && n.t === -99;
+    n = f.nav = { gx, gy, t: SIM.time - Math.random() * 0.6, pts: null, lx: f.x, ly: f.y, lt: SIM.time };
+    if (stuck) f.slide = -(f.slide || 1);
+    n.pts = segFree(f.x, f.y, gx, gy, f.def.radius - 0.03, 300) ? [{ x: gx, y: gy }] : (planPath(f, gx, gy) || [{ x: gx, y: gy }]);
+  }
+  while (n.pts.length > 1 && Math.hypot(n.pts[0].x - f.x, n.pts[0].y - f.y) < 1.5) n.pts.shift();
+  return n.pts[0];
+}
+function steer(f, gx, gy, speed) {
+  const p = navPoint(f, gx, gy), dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
+  return [dx / d * speed, dy / d * speed];
+}
+
+/* ---------- aeronaves: esquivar lo alto ----------
+   Altura de lo más alto que hay a lo largo de un rumbo (edificios, torres, aerogeneradores y montañas); el helicóptero sube sobre lo que puede
+   sobrevolar y rodea el resto; el caza vira antes de llegar a los picos. */
+const mountTop = (x, y) => { let t = 0; for (const m of world.mounts) { const k = (m.y - y) / m.h; if (k > -0.05 && k < 1 && Math.abs(x - m.x) < m.w / 2 * (1 - k)) t = Math.max(t, m.h * (1 - k)); } return t; };
+function topAt(x, y, m) {
+  let t = mountTop(x, y);
+  if (m > 20) t = Math.max(t, mountTop(x + m, y), mountTop(x - m, y), mountTop(x, y + m), mountTop(x, y - m));   // margen lateral de seguridad
+  const cx = Math.floor(x / OCC), cy = Math.floor(y / OCC);
+  for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+    const cell = occGrid.get(gx * 10000 + gy); if (!cell) continue;
+    for (const o of cell) if (!o.tree && o.d.st !== 2 && x > o.x0 - m && x < o.x1 + m && y > o.y0 - m && y < o.y1 + m) t = Math.max(t, o.air || o.top);
+  }
+  return t;
+}
+function clearanceAhead(x, y, h, dist, step, m) {
+  let top = 0; const cx = Math.cos(h), cy = Math.sin(h);
+  for (let s = 0; s <= dist; s += step) top = Math.max(top, topAt(x + cx * s, y + cy * s, m));
+  return top;
+}
+/* trayectoria real de un avión que vira hacia h con radio R (gira a ω = v/R y sigue recto): ¿queda por debajo de `limit`? */
+function arcClear(f, h, dist, limit, step, m, R) {
+  let x = f.x, y = f.y, hd = f.heading; const dw = step / R;
+  for (let s = 0; s <= dist; s += step) {
+    if (x < 100 || y < 100 || x > MAP.W - 100 || y > MAP.H - 100 || topAt(x, y, m) > limit) return false;
+    const e = angDiff(h, hd); hd += Math.abs(e) < dw ? e : Math.sign(e) * dw;
+    x += Math.cos(hd) * step; y += Math.sin(hd) * step;
+  }
+  return true;
+}
+function steerArc(f, desired, dist, limit, step, m, R) {   // el rumbo más cercano al deseado que el avión SÍ puede alcanzar sin tocar lo alto
+  for (let k = 0; k <= 10; k++) for (const s of k ? [1, -1] : [1]) { const h = desired + s * k * 0.3; if (arcClear(f, h, dist, limit, step, m, R)) return h; }
+  return f.heading + (angDiff(desired, f.heading) > 0 ? 1 : -1) * 1.2;
+}
+function steerClear(f, desired, dist, limit, step, m) {   // rumbo más cercano al deseado cuyo camino queda por debajo de `limit`
+  for (let k = 1; k <= 7; k++) for (const s of [1, -1]) { const h = desired + s * k * 0.3; if (clearanceAhead(f.x, f.y, h, dist, step, m) <= limit) return h; }
+  return desired + 1.2;
 }
 
 /* ---------- cubierta ----------
@@ -680,9 +824,8 @@ function update(dt) {
       const c = f.cover; c.t += dt; f.raise += (0 - f.raise) * (1 - Math.exp(-dt * 8));
       if (f.ammo > 0 || f.empty) f.cover = null;
       else if (!c.reloading) {
-        const wp = coverWaypoint(f, c), dx = wp.x - f.x, dy = wp.y - f.y, d = Math.hypot(dx, dy) || 1;
         if (Math.hypot(c.q.x - f.x, c.q.y - f.y) < 1.3 || c.t > 8) { c.reloading = true; f.reload = f.def.ranged.reload; addLog(f, `${f.def.name} se cubre y recarga`, ''); }
-        else { tvx = dx / d * walk; tvy = dy / d * walk; if (Math.abs(dx) > 0.05) f.face = dx > 0 ? 1 : -1; }
+        else { [tvx, tvy] = steer(f, c.q.x, c.q.y, walk); if (Math.abs(c.q.x - f.x) > 0.05) f.face = c.q.x > f.x ? 1 : -1; }
       }
     } else if (t) {
       const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 0.001;
@@ -703,7 +846,7 @@ function update(dt) {
         } else {
           f.cooldown -= dt;
           if (dist < f.def.ai.minKeep) { tvx = -ux * walk * 0.8; tvy = -uy * walk * 0.8; }
-          else if (dist > f.def.ai.maxKeep) { tvx = ux * walk; tvy = uy * walk; }
+          else if (dist > f.def.ai.maxKeep) [tvx, tvy] = steer(f, t.x, t.y, walk);
           if (f.cooldown <= 0 && wantAim && f.ammo > 0) {
             const windup = Math.max(0.02, (1 - f.raise) * R.aimDist / f.def.attackSpeed + 0.02);
             f.attack = { ranged: true, t: 0, windup, recover: R.recoverDist / f.def.attackSpeed, fired: false };
@@ -739,14 +882,14 @@ function update(dt) {
             const keep = f.def.ai.keep;
             if (gap > keep + 0.15) {
               const sp = Math.min(1, (gap - keep) / 0.6) * (f.def.chase || walk);
-              tvx = ux * sp; tvy = uy * sp;
+              [tvx, tvy] = gap > 4 ? steer(f, t.x, t.y, sp) : [ux * sp, uy * sp];
             } else if (gap < f.def.ai.tooClose) { tvx = -ux * walk * 0.6; tvy = -uy * walk * 0.6; }
           }
         }
       }
     } else {
       const h = nearestEnemy(f, domainsOf(f), Infinity, true);
-      if (h) { const dx = h.x - f.x, dy = h.y - f.y, d = Math.hypot(dx, dy) || 1; tvx = dx / d * walk * 0.8; tvy = dy / d * walk * 0.8; if (Math.abs(dx) > 0.05) f.face = dx > 0 ? 1 : -1; }
+      if (h) { [tvx, tvy] = steer(f, h.x, h.y, walk * 0.8); if (Math.abs(h.x - f.x) > 0.05) f.face = h.x > f.x ? 1 : -1; }
     }
     if (direct) { f.vx = tvx; f.vy = tvy; }
     else { const k = 1 - Math.exp(-14 * dt); f.vx += (tvx - f.vx) * k; f.vy += (tvy - f.vy) * k; }
@@ -1001,7 +1144,7 @@ function thinkTank(f, dt) {
   let tv = 0, want = f.heading;
   if (mv) {
     const dx = mv.x - f.x, dy = mv.y - f.y, d = Math.hypot(dx, dy);
-    if (d > D.ai.maxKeep) { want = Math.atan2(dy, dx); tv = D.speed; }              // avanza a velocidad máxima
+    if (d > D.ai.maxKeep) { const wp = navPoint(f, mv.x, mv.y); want = Math.atan2(wp.y - f.y, wp.x - f.x); tv = D.speed; }              // avanza a velocidad máxima
     else if (d < D.ai.minKeep) { want = Math.atan2(dy, dx); tv = -D.combatSpeed; }   // retrocede a velocidad de combate
   }
   const dh = angDiff(want, f.heading);
@@ -1128,7 +1271,7 @@ function thinkHeli(f, dt) {
     return;
   }
   // vuela a ras de suelo
-  if (f.alt !== D.altitude) f.alt += clamp(D.altitude - f.alt, -8 * dt, 8 * dt);
+  f.alt += clamp((f.av ? f.av.alt : D.altitude) - f.alt, -8 * dt, 14 * dt);
   let desired = f.heading, speed = 0;
   if (t) {
     const dx = t.x - f.x, dy = t.y - f.y, d2 = Math.hypot(dx, dy), stand = W[w].stand;
@@ -1148,6 +1291,12 @@ function thinkHeli(f, dt) {
       effects.push({ kind: 'cm', air: true, x: f.x - Math.cos(f.heading) * 8 + rand(-3, 3), y: f.y - Math.sin(f.heading) * 8 - visAlt(f) + rand(-3, 3), t: 0, life: 1.8 });
     }
   }
+  // obstáculos: sube sobre edificios y torres (hasta 90 m) y rodea lo que no puede sobrevolar (aerogeneradores, montañas)
+  if (!f.av || SIM.time - f.av.t > 0.2) {
+    const dist = Math.max(120, f.v * 6), top = clearanceAhead(f.x, f.y, f.heading, dist, 12, 9);
+    f.av = { t: SIM.time, alt: clamp(Math.max(D.altitude, top + 14), D.altitude, 90), turn: top > 76 ? steerClear(f, desired, dist, 76, 12, 9) : null };
+  }
+  if (f.av.turn !== null) { desired = f.av.turn; speed = Math.min(speed, 30); }
   // no salir del mapa
   const ahead = edgeRoom(f.x, f.y, f.heading, 250);
   if (ahead < f.v * 8 + 200 && Math.abs(angDiff(Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x), f.heading)) > 0.4) { desired = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x); speed = Math.min(speed, 40); }
@@ -1340,6 +1489,12 @@ function thinkJet(f, dt) {
   const need = brake + 1.4 * turnR + 200;
   if (edgeRoom(f.x, f.y, f.heading) < need && Math.abs(angDiff(toC, f.heading)) > 0.3) { desired = toC; cruise = Math.min(cruise, corner); }
   else if (edgeRoom(f.x, f.y, f.heading) < need) cruise = Math.min(cruise, f.evading ? corner : D.runSpeed);
+  // montañas: a 300 m de altitud los picos son obstáculos reales; vira con tiempo (4 s de vuelo) hacia el lado despejado
+  if (!f.av || SIM.time - f.av.t > 0.15) {
+    const dist = Math.max(2600, f.v * 10), lim = f.alt - 25, top = clearanceAhead(f.x, f.y, f.heading, dist, 50, 80), R = Math.max(f.v, corner) / Math.min(D.gLimit * 9.81 / Math.max(f.v, corner), D.maxTurn) * 0.9;
+    f.av = { t: SIM.time, turn: top > lim || !arcClear(f, desired, dist, lim, 50, 80, R) ? steerArc(f, desired, dist, lim, 50, 80, R) : null };
+  }
+  if (f.av.turn !== null) { desired = f.av.turn; cruise = Math.min(cruise, corner); }
   flyJet(f, desired, dt, cruise);
   if (!t) return;
   const d2 = Math.hypot(t.x - f.x, t.y - f.y), d3 = dist3(f, t), aimErr = Math.abs(angDiff(Math.atan2(t.y - f.y, t.x - f.x), f.heading));

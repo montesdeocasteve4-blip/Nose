@@ -17,6 +17,7 @@
 | Mapa fijo "Valle de la Frontera" (bosque, granjas, río y ciudad, nieve, desierto) | `function buildWorld(`, `function placeBases(` |
 | Vida de edificios, vehículos y árboles; daños colaterales | `const DMG`, `function collateral(`, `function repairWorld(` |
 | Colisión con edificios, cubierta y recarga a cubierto | `function pushOut(`, `function findCover(`, `function startReload(`, `function losClear(` |
+| Navegación (A* local, esquiva de aeronaves) | `function planPath(`, `function navPoint(`, `function steer(`, `function steerArc(`, `function clearanceAhead(` |
 | Visión y línea de visión (cada unidad ve por separado; disparo aparte por arma) | `function canSee(`, `function losClear(`, `sight`/`sightAir` en `SPECIES` |
 | Dibujo del mapa y bases | `function drawField(`, `function drawBase(`, `function drawDecor(`, `function buildOverview(` |
 | Sprites | `function drawHuman(`, `drawBoxer(`, `drawSoldier(`, `drawAres(`, `drawTank(`, `drawJetShape(`, `drawHeliShape(`, `drawAir(` |
@@ -28,6 +29,7 @@
 - Los jets nunca salen del mapa (prioridad de no salir). Un solo mapa fijo: Base Azul en la llanura del suroeste, Base Roja en el desierto del sureste.
 - Cada unidad solo ataca lo que ve: `sight` (tierra, campo abierto) y `sightAir` (aviones). Edificios, bosque y montañas tapan según su altura; si no ve a nadie, avanza hacia el enemigo sin disparar.
 - Los edificios en pie son sólidos para quien camina o rueda (los escombros no) y cubren: cubrirse es romper la línea de visión. Un soldado sin munición corre al edificio que lo tape del enemigo, recarga detrás y sale. Las balas en vuelo se clavan en el muro si el blanco se oculta.
+- Navegación: quien camina o rueda va recto si el camino está libre; si no, A* en rejilla de 2 m (ventana ≤150 m, alisado, replanifica cada 2 s o si se atasca). El Apache sube sobre edificios (hasta 90 m) y rodea turbinas/montañas; el F-22 vira antes de los picos simulando su radio de giro real y sin salir del mapa.
 - Lanzacohetes (`rpg`): RPG-7, 3 cohetes en total, guarda los cohetes para vehículos (infantería solo a menos de 100 m).
 - El campo empieza intacto. Casi todo se destruye por explosiones (rocas y montañas no); reiniciar, vaciar o "Reconstruir" lo deja como nuevo.
 - Interfaz solo para teléfono. Sin cartel de victoria. Registro con mensajes repetidos agrupados (×N).
