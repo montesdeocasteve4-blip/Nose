@@ -15,6 +15,18 @@ El juego parte de **datos reales** y todo lo demás se deduce de ahí. Si un nú
 - Vida y daño son **energía en megatones de TNT** (1 Mt = 4.184 × 10¹⁵ J). Así cualquier personaje se compara con cualquier otro.
 - La referencia de escala es el **humano de 1.80 m**. Los demás se dibujan a su altura real respecto a él.
 
+## Stats básicas
+
+Solo 5 datos por personaje. El detalle (armas, munición, recarga, etc.) está en `SPECIES`. Si cambias un valor del juego, actualiza esta tabla.
+
+| Personaje | Altura | Vida (Mt) | Daño por impacto (Mt) | Velocidad | Alcance |
+|---|---|---|---|---|---|
+| Humano | 1.80 m | 0.0000000000003 | 0.00000000000003 | 7 m/s (ataque 4) | 0.75 a 1 m |
+| Soldado | 1.80 m | 0.0000000000015 | 0.00000000000048 | 6 m/s (ataque 4.5) | 60 m |
+| Ares | 2.10 m | 0.00000001 (se regenera) | 0.0000000002 | 7 m/s, persecución 12, ataque 20 | 2.3 m (lanza arrojada: 1.5 km) |
+| Tanque | 3.20 m | 0.0000008 | 0.0000000025 | 20 m/s (combate 12) | 3 km |
+| F-22 | 5.08 m | 0.00005 | 0.00000008 | 670 m/s | 160 km |
+
 ## Coherencia: lo que debe cumplirse siempre
 
 - **Quién puede dañar a quién.** Un humano a puñetazos no derriba un tanque, y una bala de fusil no derriba un avión. Si el daño de un ataque es ridículo frente a la vida del objetivo, el resultado ya es "no le hace nada" y el juego lo muestra así (sin retroceso, solo un destello). No se arregla subiendo el daño: se acepta.
