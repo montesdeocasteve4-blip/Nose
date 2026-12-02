@@ -269,10 +269,34 @@ const SPECIES = {
         accuracy: d => d <= 2000 ? 0.92 : lerp(0.92, 0.65, Math.min(1, (d - 2000) / 1000)) },
       mg: { name: 'Ametralladora M2 .50', damage: 0.0000000000043, range: 1800, burst: 8, interval: [1.2, 1.8], ammo: 900,
         speed: 890, knock: 1, stun: 0.15, targets: ['ground', 'air'],
-        hitChance: (o, d) => o.def.domain === 'air' ? 0.02 : clamp(0.4 - d * 0.0002, 0.05, 0.4) },
+        hitChance: (o, d) => o.def.slow ? clamp(0.3 - d * 0.0002, 0.04, 0.3) : o.def.domain === 'air' ? 0.02 : clamp(0.4 - d * 0.0002, 0.05, 0.4) },
     },
     ai: { minKeep: 25, maxKeep: 70 },
     think: thinkTank, draw: drawTank, portrait: tankPortrait,
+  },
+  /* AH-64D Apache: helicóptero de ataque. Datos reales: rotor de 14.6 m, 17.8 m de largo, 3.9 m al buje, 10.4 t de peso máximo,
+     vuelo máx. ~290 km/h (80 m/s) y a ras de suelo (NOE, ~30 m). Cañón M230 de 30 mm (1 200 tiros), hasta 16 misiles Hellfire
+     (HEAT de 8 kg, 8 km, ~450 m/s), cohetes Hydra 70 en tubos de 19 y 2 Stinger aire-aire. Blindaje contra 12.7 mm en cabina. */
+  apache: {
+    name: 'Apache', domain: 'air', slow: true, height: 3.9, length: 17.8, span: 14.6, radius: 8, stride: 1,
+    hp: 0.0000000045,                      // ≈ 19 MJ: 1 AIM-9X (9.4 kg) o 2 Stinger lo derriban; los fusiles y la .50 casi no le hacen nada
+    speed: 80, cruise: 65, attackSpeed: 40,   // m/s (máx. de nivel ≈ 290 km/h); ataca en vuelo lento o en estacionario
+    altitude: 30, visAlt: 3, labelH: 5, cm: 30, accel: 4, decel: 6, rearm: 20,
+    weapons: {
+      // Hellfire AGM-114K: ojiva en tándem de 8 kg, ≈ 21 MJ útiles; 1 o 2 impactos destruyen un tanque
+      hellfire: { name: 'AGM-114 Hellfire', damage: 0.000000005, ammo: 16, range: 8000, speed: 450, pk: 0.9, cooldown: [7, 9], stand: 4500, targets: ['ground'] },
+      // Hydra 70 (M151 de 4.5 kg): ≈ 4 MJ, dispersión ~4 mrad, ráfagas de 6
+      rockets: { name: 'Cohetes Hydra 70', damage: 0.000000001, ammo: 57, range: 5000, speed: 700, salvo: 6, spread: 0.004, cooldown: 3.5, splash: 10, full: 2, knock: 6, stun: 0.3, stand: 2500, targets: ['ground'] },
+      gun: { name: 'Cañón M230 30 mm', damage: 0.00000000002, ammo: 1200, burst: 30, rate: 0.096, range: 1600, cone: 0.1, knock: 1.2, stun: 0.15, stand: 1200, targets: ['ground'] },
+      stinger: { name: 'AIM-92 Stinger', seeker: 'ir', damage: 0.000000003, ammo: 2, range: 5000, minRange: 300, speed: 700, pk: 0.5, cooldown: 4, stand: 3500, targets: ['air'] },
+    },
+    // cargas reales por pilón (4 pilones: 4 Hellfire o 1 tubo de 19 cohetes cada uno)
+    loadouts: {
+      antiarmor: { name: 'antiblindaje', ammo: { hellfire: 16, rockets: 0, gun: 1200, stinger: 2 } },
+      mixed:     { name: 'mixta',        ammo: { hellfire: 8,  rockets: 38, gun: 1200, stinger: 2 } },
+      infantry:  { name: 'antiinfantería', ammo: { hellfire: 4, rockets: 57, gun: 1200, stinger: 2 } },
+    },
+    think: thinkHeli, rearmStep: heliRearm, draw: null, shape: drawHeliShape, portrait: heliPortrait,
   },
   /* F-22 Raptor: caza furtivo. Bahías internas con 2 AIM-120, 2 AIM-9X y 2 GBU-32 JDAM; cañón M61A2 de 20 mm.
      Vuela a 670 m/s y gira como máximo a 9 g, así que entre pasadas da una vuelta de varios kilómetros. */
@@ -315,7 +339,7 @@ let craters = [];
 for (const d of Object.values(SPECIES)) d.domain = d.domain || 'ground';
 const active = o => !o.ko && !o.retired;
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-function visAlt(f) { return f.def.domain === 'air' ? VIS_ALT * (f.alt || 0) / f.def.altitude : 0; }
+function visAlt(f) { return f.def.domain === 'air' ? (f.def.visAlt || VIS_ALT) * (f.alt || 0) / f.def.altitude : 0; }
 function aimPt(o) { return o.def.domain === 'air' ? { x: o.x, y: o.y - visAlt(o) } : { x: o.x, y: o.y - o.def.height * 0.5 }; }
 function dist3(a, b) { return Math.hypot(b.x - a.x, b.y - a.y, (b.alt || 0) - (a.alt || 0)); }
 
@@ -366,7 +390,7 @@ function makeFighter(p) {
     ammo: def.ranged ? def.ranged.magazine : 0, reload: 0, raise: 0, recoil: 0,
     variant: p.id * 7 + 3,
     heading: dirA, turretA: dirA, spd: 0, alt: def.altitude || 0, bank: 0,
-    ammoW: def.loadouts ? { ...def.loadouts.strike.ammo } : Object.fromEntries(Object.entries(def.weapons || {}).map(([k, w]) => [k, w.ammo])),
+    ammoW: def.loadouts ? { ...(def.loadouts.strike || def.loadouts.mixed).ammo } : Object.fromEntries(Object.entries(def.weapons || {}).map(([k, w]) => [k, w.ammo])),
     cd: Object.fromEntries(Object.keys(def.weapons || {}).map(k => [k, rand(0.8, 2)])),
     cm: def.cm || 0, evading: false, cmT: 0,
     retired: false, gone: false, crashed: false, trail: [], v: def.domain === 'air' ? def.speed * 0.6 : 0, away: false, rearming: false, rearmT: 0, aimMain: 0, mgAim: -0.4, mgFace: 0, burst: null, gun: null,
@@ -590,6 +614,7 @@ function updateBullets(dt) {
   for (const b of bullets) {
     if (b.done) { b.fade = (b.fade || 0) + dt; continue; }
     if (b.kind === 'missile') { stepMissile(b, dt); continue; }
+    if (b.kind === 'rocket' && (b.sm = (b.sm || 0) - dt) <= 0) { b.sm = 0.03; effects.push({ kind: 'smoke', x: b.x, y: b.y, t: 0, life: 1.2, s: 0.5, sortY: b.y + 0.2 }); }
     b.p += dt / b.flight;
     if (b.p >= 1) {
       b.p = 1; b.done = true; b.x = b.tx; b.y = b.ty;
@@ -624,6 +649,7 @@ function stepMissile(b, dt) {
           const los = Math.atan2(b.y - t.y, b.x - t.x), beam = Math.abs(Math.sin(angDiff(los, t.heading)));
           notch = lerp(1, 0.5, clamp((beam - 0.6) / 0.4, 0, 1));
         }
+        if (b.seeker === 'radar' && t.def.slow) pk *= 0.4;   // un blanco lento y pegado al suelo se pierde en el ruido del radar
         pk *= dec * notch; why = n || notch < 1 ? ' (esquivado)' : '';
       }
       if (Math.random() < pk) applyHit(b.from, t, b.weapon, pt, 'missile');
@@ -826,17 +852,137 @@ function updateAir(f, dt) {
     }
     return;
   }
-  if (f.rearming) { rearmStep(f, dt); f.trail.push({ x: f.x, y: f.y, h: f.heading }); if (f.trail.length > 60) f.trail.shift(); return; }
-  thinkJet(f, dt);
+  if (f.rearming) { (D.rearmStep || rearmStep)(f, dt); f.trail.push({ x: f.x, y: f.y, h: f.heading }); if (f.trail.length > 60) f.trail.shift(); return; }
+  (D.think || thinkJet)(f, dt);
   f.trail.push({ x: f.x, y: f.y, h: f.heading });
   if (f.trail.length > 60) f.trail.shift();
 }
 
 /* gira como máximo a gLimit (ω = g·n / v) y vuela siempre a su velocidad */
+/* ---------- helicóptero de ataque ---------- */
+function heliTarget(f) {
+  const W = f.def.weapons, A = f.ammoW;
+  const ground = fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground');
+  const air = fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'air');
+  const dist = o => Math.hypot(o.x - f.x, o.y - f.y);
+  if (A.stinger > 0 && air.length) { const a = air.reduce((m, o) => dist(o) < dist(m) ? o : m); if (dist(a) < 6500) return { t: a, w: 'stinger' }; }
+  if (ground.length && (A.hellfire > 0 || A.rockets > 0 || A.gun > 0)) {
+    // prefiere blindados con Hellfire; si no, el grupo más cercano con cohetes o cañón
+    const heavy = ground.filter(o => o.def.heavy), soft = ground.filter(o => !o.def.heavy);
+    const near = l => l.reduce((m, o) => dist(o) < dist(m) ? o : m);
+    if (heavy.length && A.hellfire > 0) return { t: near(heavy), w: 'hellfire' };
+    if (soft.length) { const t = near(soft); return { t, w: A.rockets > 0 ? 'rockets' : A.gun > 0 ? 'gun' : A.hellfire > 0 ? 'hellfire' : null }; }
+    const t = near(heavy); return { t, w: A.rockets > 0 ? 'rockets' : A.gun > 0 ? 'gun' : null };
+  }
+  return { t: null, w: null };
+}
+
+function thinkHeli(f, dt) {
+  const D = f.def, W = D.weapons;
+  for (const k in f.cd) f.cd[k] -= dt;
+  if (f.gun) gunStep(f, dt);
+  const enemies = fighters.some(o => active(o) && o.team !== f.team);
+  const { t, w } = heliTarget(f);
+  // sin armamento útil: vuelve al helipuerto
+  if (!t && enemies) {
+    f.retired = true; f.rearming = true; f.rstate = 'inbound'; f.gun = null; f.evading = false;
+    addLog(f, `${D.name} sin armamento útil: vuelve al helipuerto`, '');
+    return;
+  }
+  // vuela a ras de suelo
+  if (f.alt !== D.altitude) f.alt += clamp(D.altitude - f.alt, -8 * dt, 8 * dt);
+  let desired = f.heading, speed = 0;
+  if (t) {
+    const dx = t.x - f.x, dy = t.y - f.y, d2 = Math.hypot(dx, dy), stand = W[w].stand;
+    desired = Math.atan2(dy, dx);
+    speed = d2 > stand + 250 ? D.cruise : d2 > stand ? Math.min(D.cruise, (d2 - stand) * 0.5 + 10) : 0;   // se detiene a la distancia de tiro
+  } else desired = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
+  // evasión: misil encima, vira de lado y suelta bengalas
+  const { b: threat, tti } = missileThreat(f);
+  f.evading = !!threat && tti < 9;
+  if (f.evading) {
+    const los = Math.atan2(threat.y - f.y, threat.x - f.x);
+    desired = Math.abs(angDiff(los + Math.PI / 2, f.heading)) < Math.abs(angDiff(los - Math.PI / 2, f.heading)) ? los + Math.PI / 2 : los - Math.PI / 2;
+    speed = D.cruise;
+    if (tti < 6 && f.cm > 0 && (f.cmT -= dt) <= 0) {
+      f.cmT = 0.5; f.cm--; for (const o of bullets) if (o.kind === 'missile' && !o.done && o.target === f) o.decoys = (o.decoys || 0) + 1;
+      effects.push({ kind: 'cm', air: true, x: f.x - Math.cos(f.heading) * 8 + rand(-3, 3), y: f.y - Math.sin(f.heading) * 8 - visAlt(f) + rand(-3, 3), t: 0, life: 1.8 });
+    }
+  }
+  // no salir del mapa
+  const ahead = edgeRoom(f.x, f.y, f.heading, 250);
+  if (ahead < f.v * 8 + 200 && Math.abs(angDiff(Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x), f.heading)) > 0.4) { desired = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x); speed = Math.min(speed, 40); }
+  // giro (en estacionario gira sobre su eje) y velocidad
+  const yaw = f.v < 8 ? 1.0 : 0.4;
+  const e = angDiff(desired, f.heading);
+  f.heading += clamp(e, -yaw * dt, yaw * dt);
+  f.bank += (clamp(e, -1, 1) * Math.min(1, f.v / 40) - f.bank) * (1 - Math.exp(-3 * dt));
+  if (Math.abs(e) > 0.8) speed = Math.min(speed, 15);       // primero se orienta, luego avanza
+  f.v += clamp(speed - f.v, -D.decel * dt, D.accel * dt);
+  f.vx = Math.cos(f.heading) * f.v; f.vy = Math.sin(f.heading) * f.v;
+  f.x += f.vx * dt; f.y += f.vy * dt; f.face = f.vx >= 0 ? 1 : -1;
+  if (!t) return;
+  // disparo
+  const d3 = dist3(f, t), aimErr = Math.abs(angDiff(Math.atan2(t.y - f.y, t.x - f.x), f.heading));
+  if (w === 'stinger') { if (f.cd.stinger <= 0 && d3 > W.stinger.minRange && d3 < W.stinger.range && aimErr < 0.5) { launchMissile(f, t, 'stinger'); f.cd.stinger = W.stinger.cooldown; } }
+  else if (w === 'hellfire') { if (f.cd.hellfire <= 0 && d3 < W.hellfire.range && aimErr < 0.35) fireHellfire(f, t); }
+  else if (w === 'rockets') { if (f.cd.rockets <= 0 && d3 < W.rockets.range && aimErr < 0.35) fireRockets(f, t); }
+  else if (w === 'gun') { if (!f.gun && d3 < W.gun.range && aimErr < W.gun.cone) f.gun = { target: t, group: fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground' && Math.hypot(o.x - t.x, o.y - t.y) < 20), left: Math.min(W.gun.burst, f.ammoW.gun), t: 0 }; }
+  // con blindados cerca, si ya no quedan Hellfire sigue con cohetes/cañón sobre otros blancos en el siguiente ciclo
+}
+
+function fireHellfire(f, t) {
+  const W = f.def.weapons.hellfire, d = dist3(f, t);
+  f.ammoW.hellfire--; f.cd.hellfire = rand(...W.cooldown);
+  const hit = Math.random() < W.pk * (t.def.heavy ? 1 : 0.85) * (d > 6000 ? 0.9 : 1);
+  const c = aimPt(t), m = { x: f.x + Math.cos(f.heading) * 3, y: f.y + Math.sin(f.heading) * 3 - visAlt(f) };
+  const tx = hit ? c.x : c.x + rand(-18, 18), ty = hit ? c.y : c.y + rand(-12, 12);
+  shoot({ kind: 'rocket', sx: m.x, sy: m.y, tx, ty, hit, from: f, target: t, weapon: W, speed: W.speed, real: d, w: 0.16, tail: 14, color: '255,235,180',
+    onArrive: () => {
+      if (hit && active(t)) applyHit(f, t, W, { x: tx, y: ty }, 'shell');
+      else addLog(f, `${W.name}: fallado`, '', true);
+      effects.push({ kind: 'boom', x: tx, y: ty, r: 5, t: 0, life: 0.9, sortY: ty + 0.5 });
+    } });
+  addLog(f, `Lanza ${W.name}`, '');
+}
+
+function fireRockets(f, t) {
+  const W = f.def.weapons.rockets, n = Math.min(W.salvo, f.ammoW.rockets), d = dist3(f, t);
+  f.ammoW.rockets -= n; f.cd.rockets = W.cooldown;
+  const m = { x: f.x + Math.cos(f.heading) * 2, y: f.y + Math.sin(f.heading) * 2 - visAlt(f) }, sp = W.spread * d;
+  for (let i = 0; i < n; i++) {
+    const tx = t.x + rand(-sp, sp), ty = t.y + rand(-sp, sp) * 0.6;
+    shoot({ kind: 'rocket', sx: m.x + rand(-1, 1), sy: m.y + rand(-1, 1), tx, ty, from: f, weapon: W, speed: W.speed, real: d + i * 15, w: 0.1, tail: 9, color: '255,210,150',
+      onArrive: () => explode(tx, ty, W, f) });
+  }
+  addLog(f, `Dispara ${n} ${W.name}`, '');
+}
+
+/* helipuerto: aterriza junto al hangar, rearma y vuelve a despegar */
+function heliRearm(f, dt) {
+  const D = f.def, px = BASE.x1 + 85, py = BASE.y - 36;
+  const goto_ = (tx, ty, vmax) => {
+    const d = Math.hypot(tx - f.x, ty - f.y), want = Math.atan2(ty - f.y, tx - f.x), e = angDiff(want, f.heading);
+    f.heading += clamp(e, -0.5 * dt, 0.5 * dt);
+    const sp = Math.min(vmax, d * 0.35 + 3);
+    f.v += clamp(Math.abs(e) > 0.8 ? 10 : sp - f.v, -D.decel * dt, D.accel * dt);
+    f.vx = Math.cos(f.heading) * f.v; f.vy = Math.sin(f.heading) * f.v; f.x += f.vx * dt; f.y += f.vy * dt;
+    return d;
+  };
+  if (f.rstate === 'inbound') { if (goto_(px, py, D.cruise) < 12) { f.v = 0; f.rstate = 'final'; addLog(f, `${D.name} aterriza en el helipuerto`, ''); } }
+  else if (f.rstate === 'final') { f.v = 0; f.vx = f.vy = 0; f.alt = Math.max(0, f.alt - 6 * dt); if (f.alt <= 0) { f.rstate = 'rearm'; f.rearmT = D.rearm; } }
+  else if (f.rstate === 'rearm') { f.v = 0; if ((f.rearmT -= dt) <= 0) { const ld = pickLoadout(f); f.ammoW = { ...ld.ammo }; f.loadName = ld.name; f.cm = D.cm; f.rstate = 'takeoff'; addLog(f, `${D.name} rearmado (${f.loadName}): despega`, ''); } }
+  else if (f.rstate === 'takeoff') { f.alt = Math.min(D.altitude, f.alt + 6 * dt); if (f.alt >= D.altitude) { f.rearming = false; f.retired = false; f.rstate = null; f.v = 20; } }
+}
+
 /* el piloto elige la carga según lo que hay en el mapa */
 function pickLoadout(f) {
   const L = f.def.loadouts, en = fighters.filter(o => !o.ko && o.team !== f.team);
   const air = en.some(o => o.def.domain === 'air'), gnd = en.filter(o => o.def.domain === 'ground');
+  if (L.antiarmor) {   // helicóptero: Hellfire contra blindados, cohetes contra infantería
+    const heavy = gnd.some(o => o.def.heavy), soft = gnd.some(o => !o.def.heavy);
+    return heavy && !soft ? L.antiarmor : soft && !heavy ? L.infantry : L.mixed;
+  }
   if (!gnd.length) return L.air;                         // solo aviones: 6 AIM-120 + 2 AIM-9X
   if (air || gnd.some(o => o.def.heavy)) return L.strike; // blindados o amenaza mixta: 2 JDAM
   return L.sdb;                                           // infantería: 8 SDB
@@ -951,7 +1097,7 @@ function thinkJet(f, dt) {
   if (!t) return;
   const d2 = Math.hypot(t.x - f.x, t.y - f.y), d3 = dist3(f, t), aimErr = Math.abs(angDiff(Math.atan2(t.y - f.y, t.x - f.x), f.heading));
   if (t.def.domain === 'air') {
-    if (f.ammoW.aim120 > 0 && f.cd.aim120 <= 0 && d3 > W.aim120.minRange && d3 < W.aim120.range) launchMissile(f, t, 'aim120');
+    if (f.ammoW.aim120 > 0 && f.cd.aim120 <= 0 && d3 > W.aim120.minRange && d3 < W.aim120.range && (!t.def.slow || f.ammoW.aim9 <= 0)) launchMissile(f, t, 'aim120');
     else if (f.ammoW.aim9 > 0 && f.cd.aim9 <= 0 && d3 > W.aim9.minRange && d3 < W.aim9.range && aimErr < W.aim9.cone) launchMissile(f, t, 'aim9');
     if (!f.gun && f.ammoW.gun > 0 && d3 < W.gun.range && aimErr < W.gun.cone) f.gun = { target: t, group: [t], left: Math.min(W.gun.burst, f.ammoW.gun), t: 0 };
     return;
@@ -988,9 +1134,9 @@ function gunStep(f, dt) {
   if (!pool.length) { f.gun = null; return; }
   g.t -= dt;
   while (g.t <= 0 && g.left > 0) {
-    g.t += 0.01; g.left--; f.ammoW.gun--;          // 6 000 disparos por minuto, repartidos sobre el grupo
+    g.t += W.rate || 0.01; g.left--; f.ammoW.gun--;          // cadencia propia de cada cañón (M61: 6 000/min), repartidos sobre el grupo
     const t = pool[Math.random() * pool.length | 0], c = aimPt(t), d = dist3(f, t);
-    const hit = Math.random() < (t.def.domain === 'air' ? 0.05 : 0.08);
+    const hit = Math.random() < (t.def.slow ? 0.25 : t.def.domain === 'air' ? 0.05 : 0.08);
     const nose = { x: f.x + Math.cos(f.heading) * 9, y: f.y + Math.sin(f.heading) * 9 - visAlt(f) };
     const sp = hit ? 0 : 4;
     shoot({ sx: nose.x, sy: nose.y, tx: c.x + rand(-sp, sp), ty: c.y + rand(-sp, sp) * 0.6, hit, from: f, target: t, weapon: W,
@@ -1315,6 +1461,10 @@ function drawBase() {
   ctx.fillStyle = '#7d8088'; ctx.fillRect(sx(B.x1 + 10), sy(B.y - 95), 150 * p, 75 * p);              // plataforma
   ctx.fillStyle = '#4d5560'; ctx.fillRect(sx(B.x1 + 40), sy(B.y - 90), 90 * p, 38 * p);               // hangar
   ctx.fillStyle = '#6a7380'; ctx.fillRect(sx(B.x1 + 40), sy(B.y - 90), 90 * p, 8 * p);
+  { const hx = sx(B.x1 + 85), hy = sy(B.y - 36), r = 12 * p;   // helipuerto
+    ctx.fillStyle = '#4a4f57'; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e8e8e0'; ctx.lineWidth = Math.max(1, p * 0.8); ctx.beginPath(); ctx.arc(hx, hy, r * 0.88, 0, 7); ctx.stroke();
+    if (p > 0.5) { ctx.fillStyle = '#e8e8e0'; ctx.font = `${Math.max(8, 12 * p)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', hx, hy); } }
   ctx.fillStyle = '#3d424a'; ctx.fillRect(sx(B.x0 - 20), sy(B.y - B.w / 2 - 3), (B.x1 - B.x0 + 40) * p, (B.w + 6) * p);
   ctx.fillStyle = '#55585e'; ctx.fillRect(sx(B.x0 - 20), sy(B.y - B.w / 2), (B.x1 - B.x0 + 40) * p, B.w * p);
   ctx.fillStyle = '#e8e8e0';
@@ -1697,6 +1847,47 @@ function drawJetShape(c, f, shadow) {
   cg.addColorStop(0, '#9c7a2c'); cg.addColorStop(0.5, '#f0d27a'); cg.addColorStop(1, '#a5822f');
   c.fillStyle = cg; c.beginPath(); c.ellipse(5.1, 0, 1.6, 0.42, 0, 0, 7); c.fill(); c.strokeStyle = OUT; c.lineWidth = 0.08; c.stroke();
 }
+function heliPortrait(g, d) { g.translate(52, 52); g.rotate(-Math.PI / 2); g.scale(3.2, 3.2); drawHeliShape(g, d, false); }
+function drawHeliShape(c, f, shadow) {
+  const ko = f.ko, rot = (SIM.time * 30 * (ko ? 0.25 : 1)) % (Math.PI * 2);
+  const body = ko ? '#3a3c40' : '#4d5539', dark = ko ? '#27282b' : '#343b2a', light = ko ? '#4a4d52' : '#66724e';
+  if (shadow) {
+    c.fillStyle = 'rgba(10,20,10,.26)';
+    c.beginPath(); c.ellipse(1.8, 0, 6.6, 1.1, 0, 0, 7); c.fill();
+    c.fillRect(-9.2, -0.4, 8.4, 0.8); c.fillRect(0.2, -2.6, 2.4, 5.2); c.fillRect(-9.1, -1.9, 1.5, 3.8);
+    c.fillStyle = 'rgba(10,20,10,.09)'; c.beginPath(); c.arc(0.5, 0, 7.3, 0, 7); c.fill();
+    return;
+  }
+  c.lineJoin = 'round';
+  // cola, estabilizador y aleta con la marca del equipo
+  c.fillStyle = dark; c.fillRect(-9.2, -0.4, 8.6, 0.8);
+  c.fillStyle = body; c.fillRect(-9.1, -1.9, 1.5, 3.8); c.strokeStyle = OUT; c.lineWidth = 0.08; c.strokeRect(-9.1, -1.9, 1.5, 3.8);
+  c.fillStyle = f.team.color; c.fillRect(-8.7, -1.9, 0.5, 3.8);
+  // alas cortas con pilones de armamento
+  c.fillStyle = body; c.fillRect(0.2, -2.6, 2.4, 5.2); c.strokeRect(0.2, -2.6, 2.4, 5.2);
+  for (const sy of [-2.2, -1.2, 1.2, 2.2]) { c.fillStyle = dark; c.fillRect(0.2, sy - 0.25, 3.0, 0.5); c.fillStyle = light; c.fillRect(3.0, sy - 0.12, 0.35, 0.24); }
+  // góndolas de los motores
+  for (const sd of [-1, 1]) { c.fillStyle = dark; c.beginPath(); c.ellipse(0.5, 1.25 * sd, 2.6, 0.75, 0, 0, 7); c.fill(); c.stroke(); }
+  // fuselaje y cabina en tándem
+  c.fillStyle = body; c.beginPath(); c.ellipse(1.9, 0, 6.7, 1.05, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = ko ? '#3d4a52' : '#7fb3c9';
+  c.beginPath(); c.ellipse(5.5, 0, 1.4, 0.62, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(3.3, 0, 1.1, 0.6, 0, 0, 7); c.fill();
+  c.fillStyle = dark; c.beginPath(); c.arc(8.1, 0, 0.45, 0, 7); c.fill();          // sensor TADS
+  c.fillRect(6.4, -0.1, 2.6, 0.2);                                                   // cañón M230
+  c.beginPath(); c.arc(0.5, 0, 0.75, 0, 7); c.fill();                                // radar Longbow
+  // rotor principal: disco difuso y 4 palas
+  c.fillStyle = ko ? 'rgba(180,180,180,.06)' : 'rgba(215,225,215,.12)'; c.beginPath(); c.arc(0.5, 0, 7.3, 0, 7); c.fill();
+  c.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const a = rot + i * Math.PI / 2;
+    c.strokeStyle = 'rgba(25,25,28,.75)'; c.lineWidth = 0.32;
+    c.beginPath(); c.moveTo(0.5, 0); c.lineTo(0.5 + Math.cos(a) * 7.3, Math.sin(a) * 7.3); c.stroke();
+  }
+  // rotor de cola
+  c.save(); c.translate(-9.4, 0.55); c.rotate(-rot * 1.7);
+  c.strokeStyle = 'rgba(25,25,28,.8)'; c.lineWidth = 0.2;
+  c.beginPath(); c.moveTo(-1.4, 0); c.lineTo(1.4, 0); c.moveTo(0, -1.4); c.lineTo(0, 1.4); c.stroke(); c.restore();
+}
 function jetPortrait(g, d) { g.translate(52, 52); g.rotate(-Math.PI / 2); g.scale(4.7, 4.7); drawJetShape(g, d, false); }
 
 function drawAir(f) {
@@ -1709,7 +1900,7 @@ function drawAir(f) {
     ctx.restore();
     if (f.evading) { ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ax, ay, 15, 0, 7); ctx.stroke(); }
   }
-  if (!f.ko && f.trail.length > 2) {
+  if (!f.ko && f.trail.length > 2 && !f.def.shape) {
     ctx.lineCap = 'round';
     for (const s of [-1, 1]) {
       ctx.beginPath();
@@ -1720,15 +1911,15 @@ function drawAir(f) {
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, p * 0.12); ctx.stroke();
     }
   }
-  ctx.save(); ctx.translate(gx, gy); ctx.rotate(f.heading); ctx.scale(p, p * 0.9); drawJetShape(ctx, f, true); ctx.restore();
+  ctx.save(); ctx.translate(gx, gy); ctx.rotate(f.heading); ctx.scale(p, p * 0.9); (f.def.shape || drawJetShape)(ctx, f, true); ctx.restore();
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(f.heading + (f.ko ? f.koT * 2.5 : 0));
-  ctx.scale(p, p * Math.max(0.35, Math.cos(f.bank * 0.9))); drawJetShape(ctx, f, false); ctx.restore();
+  ctx.scale(p, p * (f.def.shape ? 1 : Math.max(0.35, Math.cos(f.bank * 0.9)))); (f.def.shape || drawJetShape)(ctx, f, false); ctx.restore();
   if (f.flash > 0) {
     ctx.save(); ctx.globalAlpha = f.flash / 0.12 * 0.5; ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(ax, ay, 6 * p, 0, 7); ctx.fill(); ctx.restore();
   }
   if (!f.ko) {
-    const w = Math.max(34, 10 * p), bh = Math.max(4, Math.min(10, 0.6 * p)), top = ay - 8.5 * p - bh;
+    const w = Math.max(34, 10 * p), bh = Math.max(4, Math.min(10, 0.6 * p)), top = ay - (f.def.labelH || 8.5) * p - bh;
     hpBar(f, ax, top, w, bh);
     ctx.fillStyle = '#fff'; ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const st = { inbound: 'vuelve a la base', final: 'aterrizando', rollout: 'aterrizando', rearm: `rearmando ${Math.ceil(f.rearmT)} s`, takeoff: 'despegando' };
@@ -2134,7 +2325,7 @@ function autoSlowTarget() {
   const viewW = CW / cam.ppm, X0 = wx(0), X1 = wx(CW), Y0 = wy(0), Y1 = wy(CH);
   const inView = (x, y, v) => { const m = 15 + v * SIM.timeScale * 0.08; return x > X0 - m && x < X1 + m && y > Y0 - m && y < Y1 + m; };
   let vmax = 0;
-  for (const f of fighters) if (f.def.domain === 'air' && !f.gone && !f.crashed && !f.away && inView(f.x, f.y - visAlt(f), f.v)) vmax = Math.max(vmax, f.v);
+  for (const f of fighters) if (f.def.domain === 'air' && f.v > 120 && !f.gone && !f.crashed && !f.away && inView(f.x, f.y - visAlt(f), f.v)) vmax = Math.max(vmax, f.v);
   for (const b of bullets) if ((b.kind === 'missile' || b.kind === 'bomb' || b.kind === 'spear') && !b.done && inView(b.x, b.y, b.speed)) vmax = Math.max(vmax, b.speed);
   if (!vmax) return 1;
   // que lo más rápido a la vista cruce como máximo media pantalla por segundo
