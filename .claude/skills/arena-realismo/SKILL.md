@@ -26,6 +26,7 @@ Solo 5 datos por personaje. El detalle (armas, munición, recarga, etc.) está e
 | Humano | 1.80 m | 0.0000000000003 | 0.00000000000003 | 7 m/s (ataque 4) | 0.75 a 1 m |
 | Peak (boxeador de élite) | 1.95 m | 0.0000000000009 | 0.0000000000001 | 8 m/s (ataque 6) | 0.9 m |
 | Soldado | 1.80 m | 0.0000000000015 | 0.00000000000048 | 6 m/s (ataque 4.5) | 60 m |
+| Lanzacohetes (RPG-7) | 1.80 m | 0.0000000000015 | 0.000000003 (3 impactos derriban un tanque) | 5.5 m/s (ataque 4) | 500 m (3 cohetes, recarga 7 s) |
 | Ares | 2.10 m | 0.00000001 (se regenera) | 0.0000000002 | 7 m/s, persecución 12, ataque 20 | 2.3 m (lanza arrojada: 1.5 km) |
 | Tanque | 3.20 m | 0.0000000075 | 0.0000000025 | 20 m/s (combate 12) | 3 km |
 | Apache (helicóptero) | 3.9 m | 0.0000000045 | 0.000000005 (Hellfire) | 80 m/s (ataque 40) | 8 km |

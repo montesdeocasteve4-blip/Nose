@@ -245,6 +245,25 @@ const SPECIES = {
     ai: { minKeep: 8, maxKeep: 22 },
     draw: drawSoldier,
   },
+  /* Lanzacohetes (tipo RPG-7 con PG-7VL): tubo de 40 mm con ojiva HEAT de 85 mm (2.2 kg), 500 m máx., ~300 m/s de media. Lleva el lanzador y 3 cohetes
+     (6.3 kg + 3 × 2.6 kg): va más lento que un fusilero y recarga en ~7 s. Un cohete no basta para un tanque: ~3 impactos (como la tabla del tanque). Guarda sus
+     cohetes para vehículos y solo dispara a infantería si la tiene a menos de 100 m. */
+  rpg: {
+    name: 'Lanzacohetes', height: 1.80, radius: 0.32, stride: 2.0, kbScale: 0.25, launcher: true,
+    hp: 0.0000000000015,                 // igual que el soldado: mismo chaleco
+    speed: 5.5, attackSpeed: 4,
+    sight: 2000, sightAir: 10000,
+    ranged: {
+      name: 'Cohete RPG-7', damage: 0.000000003,   // ≈ 12.5 MJ: 3 impactos derriban un tanque (7.5e-9)
+      aimDist: 0.6, recoverDist: 0.4, interval: [1.5, 2.5],
+      range: 500, bullet: 300, magazine: 1, reserve: 2, reload: 7, rocket: true, prefer: 'heavy',
+      splash: 5, full: 1,
+      accuracy: d => clamp(0.9 - d * 0.0012, 0.3, 0.9),
+      knock: 8, stun: 0.5, targets: ['ground'],
+    },
+    ai: { minKeep: 60, maxKeep: 250 },
+    draw: drawSoldier,
+  },
   /* Ares, dios griego de la guerra: hoplita de bronce con casco corintio, dory y aspis. */
   ares: {
     name: 'Ares', height: 2.10, radius: 0.36, stride: 2.5,
@@ -399,7 +418,7 @@ function makeFighter(p) {
     hp: def.hp, attack: null, stun: 0, cooldown: rand(0.2, 0.6),
     walk: Math.random() * 6, moving: 0, flash: 0, ko: false, koT: 0,
     ghosts: [], hits: 0,
-    ammo: def.ranged ? def.ranged.magazine : 0, reload: 0, raise: 0, recoil: 0,
+    ammo: def.ranged ? def.ranged.magazine : 0, reserve: def.ranged ? (def.ranged.reserve ?? Infinity) : 0, cover: null, empty: false, slide: 0, wall: null, reload: 0, raise: 0, recoil: 0,
     variant: p.id * 7 + 3,
     heading: dirA, turretA: dirA, spd: 0, alt: def.altitude || 0, bank: 0,
     ammoW: def.loadouts ? { ...(def.loadouts.strike || def.loadouts.mixed).ammo } : Object.fromEntries(Object.entries(def.weapons || {}).map(([k, w]) => [k, w.ammo])),
@@ -439,6 +458,7 @@ function resetMatch() {
 /* ---------- lógica ---------- */
 /* qué dominios (tierra/aire) puede dañar con la munición que le queda */
 function domainsOf(f) {
+  if (f.empty) return [];
   if (f.def.weapons) {
     const s = new Set();
     for (const k in f.def.weapons) if (f.ammoW[k] > 0) f.def.weapons[k].targets.forEach(t => s.add(t));
@@ -466,38 +486,153 @@ const OCC = 20, occGrid = new Map();
 function buildOcclusion() {
   occGrid.clear();
   const put = (gx, gy, o) => { const k = gx * 10000 + gy; let a = occGrid.get(k); if (!a) occGrid.set(k, a = []); a.push(o); };
+  const rect = (d, x0, x1, y0, y1, top) => {
+    const o = { d, x0, x1, y0, y1, top };
+    for (let gx = Math.floor(x0 / OCC); gx <= Math.floor(x1 / OCC); gx++) for (let gy = Math.floor(y0 / OCC); gy <= Math.floor(y1 / OCC); gy++) put(gx, gy, o);
+  };
   for (const d of decor) {
-    if (d.k === 'bld') {   // huella en planta: ancho w, fondo ~0.7·h hacia el norte de su fachada
-      const o = { d, x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: d.y - d.h * 0.7, y1: d.y, top: d.hh + (d.style === 'tall' || d.style === 'adobe' || d.style === 'tower' ? 0 : d.h * 0.35) };
-      if (d.style === 'church') o.top = d.hh * 2.4;
-      for (let gx = Math.floor(o.x0 / OCC); gx <= Math.floor(o.x1 / OCC); gx++) for (let gy = Math.floor(o.y0 / OCC); gy <= Math.floor(o.y1 / OCC); gy++) put(gx, gy, o);
-    } else if (d.k === 'tree' && d.v !== 'shrub' && d.v !== 'cactus') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, tree: true, top: (d.v === 'palm' ? 9 : 8) * d.s });
-    else if (d.k === 'silo' || d.k === 'wtower') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, x0: d.x - 4, x1: d.x + 4, y0: d.y - 6, y1: d.y, top: 20 });
+    if (d.k === 'bld') rect(d, d.x - d.w / 2, d.x + d.w / 2, d.y - d.h * 0.7, d.y, d.style === 'church' ? d.hh * 2.4 : d.hh + (d.style === 'tall' || d.style === 'adobe' || d.style === 'tower' ? 0 : d.h * 0.35));   // huella: ancho w, fondo ~0.7·h hacia el norte de la fachada
+    else if (d.k === 'silo' || d.k === 'wtower') rect(d, d.x - 4, d.x + 4, d.y - 6, d.y, 20);
+    else if (d.k === 'fuel') rect(d, d.x - d.r * 0.8, d.x + d.r * 0.8, d.y - d.r * 0.6, d.y, 14);
+    else if (d.k === 'tree' && d.v !== 'shrub' && d.v !== 'cactus') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, tree: true, top: (d.v === 'palm' ? 9 : 8) * d.s });
   }
 }
 const eyeH = f => f.def.domain === 'air' ? Math.max(f.alt || 0, f.def.height * 0.9) : f.def.height * 0.9;
+/* tramo del segmento que queda dentro de un rectángulo: [entrada, salida] en 0..1, o null */
+function segRect(x0, y0, x1, y1, o) {
+  let a = 0, b = 1;
+  for (const [p, d, lo, hi] of [[x0, x1 - x0, o.x0, o.x1], [y0, y1 - y0, o.y0, o.y1]]) {
+    if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return null; }
+    else { let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; a = Math.max(a, u); b = Math.min(b, v); if (a > b) return null; }
+  }
+  return [a, b];
+}
 function losClear(a, b) {
   const x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y, h0 = eyeH(a), h1 = b.def.domain === 'air' ? Math.max(b.alt || 0, b.def.height * 0.6) : b.def.height * 0.6;
-  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 8) return true;
-  const n = Math.ceil(L / 5);
-  let tau = 0;   // espesor óptico del bosque (Beer-Lambert): troncos, ramas y maleza por metro recorrido
-  for (let i = 1; i < n; i++) {
-    const t = i / n, h = h0 + (h1 - h0) * t;
-    if (h > 450 || t * L < 4 || (1 - t) * L < 4) continue;   // por encima de cualquier obstáculo, o pegado a uno de los dos
-    const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-    for (const m of world.mounts) { const dy = (m.y - y) / m.h; if (dy > -0.05 && dy < 1 && Math.abs(x - m.x) < m.w / 2 * (1 - dy) && h < m.h * (1 - dy)) return false; }
-    if (h > 70) continue;
-    const a_ = occGrid.get(Math.floor(x / OCC) * 10000 + Math.floor(y / OCC)); if (!a_) continue;
-    let trees = 0;
-    for (const o of a_) {
-      if (o.d.st === 2 || h >= o.top) continue;
-      if (o.tree) trees++;
-      else if (x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1) return false;
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 1.5) return true;
+  if (world.mounts.length) {   // montañas: muestreo grueso
+    const n = Math.min(300, Math.ceil(L / 25));
+    for (let i = 1; i < n; i++) {
+      const t = i / n, x = x0 + dx * t, y = y0 + dy * t, h = h0 + (h1 - h0) * t;
+      for (const m of world.mounts) { const k = (m.y - y) / m.h; if (k > -0.05 && k < 1 && Math.abs(x - m.x) < m.w / 2 * (1 - k) && h < m.h * (1 - k)) return false; }
     }
-    // árboles por m² × anchura que tapa cada uno (~6 m entre tronco, copa baja y maleza) × 5 m de tramo; τ = 3 deja ver ~5 %
-    if (trees && (tau += trees / (OCC * OCC) * 6 * 5) > 3) return false;
+  }
+  if (h0 > 70 && h1 > 70) return true;   // por encima de edificios y árboles
+  let ta = 0, tb = 1;
+  if (h0 > 70) ta = (h0 - 70) / (h0 - h1); else if (h1 > 70) tb = (70 - h0) / (h1 - h0);
+  const step = 4, n = Math.max(1, Math.ceil((tb - ta) * L / step)), seen = new Set();
+  let tau = 0;   // espesor óptico del bosque (Beer-Lambert): árboles por m² × ~6 m de anchura tapada por cada uno × tramo; τ = 3 deja ver ~5 %
+  for (let i = 0; i <= n; i++) {
+    const t = ta + (tb - ta) * i / n, x = x0 + dx * t, y = y0 + dy * t, h = h0 + (h1 - h0) * t;
+    const cell = occGrid.get(Math.floor(x / OCC) * 10000 + Math.floor(y / OCC)); if (!cell) continue;
+    let trees = 0;
+    for (const o of cell) {
+      if (o.d.st === 2) continue;   // los escombros no tapan
+      if (o.tree) { if (h < o.top && t * L > 4 && (1 - t) * L > 4) trees++; continue; }
+      if (seen.has(o)) continue; seen.add(o);
+      const r = segRect(x0, y0, x1, y1, o);
+      if (r && Math.min(h0 + (h1 - h0) * r[0], h0 + (h1 - h0) * r[1]) < o.top) return false;
+    }
+    if (trees && (tau += trees / (OCC * OCC) * 6 * step) > 3) return false;
   }
   return true;
+}
+/* colisión: los edificios en pie son sólidos para quien camina o rueda; los escombros no */
+function pushOut(f) {
+  const r = f.def.radius;
+  for (let gx = Math.floor((f.x - r) / OCC); gx <= Math.floor((f.x + r) / OCC); gx++) for (let gy = Math.floor((f.y - r) / OCC); gy <= Math.floor((f.y + r) / OCC); gy++) {
+    const cell = occGrid.get(gx * 10000 + gy); if (!cell) continue;
+    for (const o of cell) {
+      if (o.tree || o.d.st === 2) continue;
+      const x0 = o.x0 - r, x1 = o.x1 + r, y0 = o.y0 - r, y1 = o.y1 + r;
+      if (f.x <= x0 || f.x >= x1 || f.y <= y0 || f.y >= y1) continue;
+      const dl = f.x - x0, dr = x1 - f.x, du = f.y - y0, dd = y1 - f.y, m = Math.min(dl, dr, du, dd);
+      let nx = 0, ny = 0;
+      if (m === dl) { f.x = x0; nx = -1; } else if (m === dr) { f.x = x1; nx = 1; } else if (m === du) { f.y = y0; ny = -1; } else { f.y = y1; ny = 1; }
+      f.wall = { nx, ny, t: SIM.time };
+    }
+  }
+}
+function pointBlocked(x, y, r) {
+  const cell = occGrid.get(Math.floor(x / OCC) * 10000 + Math.floor(y / OCC)); if (!cell) return false;
+  return cell.some(o => !o.tree && o.d.st !== 2 && x > o.x0 - r && x < o.x1 + r && y > o.y0 - r && y < o.y1 + r);
+}
+/* al chocar con un muro, la velocidad que empuja contra él se convierte en deslizamiento a lo largo (siempre hacia el mismo lado, para rodearlo) */
+function slideVel(f) {
+  const w = f.wall;
+  if (!w || SIM.time - w.t > 0.15) { if (w && SIM.time - w.t > 1.5) f.slide = 0; return; }
+  const vn = f.vx * w.nx + f.vy * w.ny; if (vn >= 0) return;
+  const sp = Math.hypot(f.vx, f.vy);
+  f.vx -= vn * w.nx; f.vy -= vn * w.ny;
+  const tx = -w.ny, ty = w.nx, tang = f.vx * tx + f.vy * ty;
+  if (Math.abs(tang) > sp * 0.3) f.slide = Math.sign(tang);
+  else { if (!f.slide) f.slide = Math.random() < 0.5 ? 1 : -1; f.vx += tx * f.slide * sp * 0.7; f.vy += ty * f.slide * sp * 0.7; }
+}
+
+/* ---------- cubierta ----------
+   Un soldado sin munición no recarga a la vista: busca el edificio más cercano que tape al enemigo (el punto del lado opuesto), corre allí,
+   recarga detrás y vuelve a salir. Cubrirse es romper la línea de visión, así que el enemigo deja de verlo y de disparar. */
+function findCover(f, th) {
+  const R = 45, r = f.def.radius, seen = new Set(), me = { x: 0, y: 0, def: f.def, alt: 0 };
+  let best = null, bd = 1e9;
+  for (let gx = Math.floor((f.x - R) / OCC); gx <= Math.floor((f.x + R) / OCC); gx++) for (let gy = Math.floor((f.y - R) / OCC); gy <= Math.floor((f.y + R) / OCC); gy++) {
+    const cell = occGrid.get(gx * 10000 + gy); if (!cell) continue;
+    for (const o of cell) {
+      if (o.tree || seen.has(o) || o.d.st === 2 || o.top < 2.2) continue; seen.add(o);
+      const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, hx = (o.x1 - o.x0) / 2, hy = (o.y1 - o.y0) / 2;
+      let ax = cx - th.x, ay = cy - th.y; const L = Math.hypot(ax, ay) || 1; ax /= L; ay /= L;
+      const k = Math.min(hx / (Math.abs(ax) || 1e-6), hy / (Math.abs(ay) || 1e-6)), m = r + 0.9;
+      let qx = cx + ax * (k + m), qy = cy + ay * (k + m);
+      const x0 = o.x0 - r - 0.3, x1 = o.x1 + r + 0.3, y0 = o.y0 - r - 0.3, y1 = o.y1 + r + 0.3;
+      if (qx > x0 && qx < x1 && qy > y0 && qy < y1) {   // en una esquina: sácalo del muro por el lado más cercano
+        const dl = qx - x0, dr = x1 - qx, du = qy - y0, dd = y1 - qy, mm = Math.min(dl, dr, du, dd);
+        if (mm === dl) qx = x0; else if (mm === dr) qx = x1; else if (mm === du) qy = y0; else qy = y1;
+      }
+      if (qx < WALK.x0 || qx > WALK.x1 || qy < WALK.y0 || qy > WALK.y1 || pointBlocked(qx, qy, r)) continue;
+      me.x = qx; me.y = qy;
+      if (losClear(th, me)) continue;   // sigue a la vista: no es cubierta
+      const d = Math.hypot(qx - f.x, qy - f.y);
+      if (d < bd) { bd = d; best = { q: { x: qx, y: qy }, o }; }
+    }
+  }
+  return best;
+}
+/* si el camino directo a la cubierta atraviesa el edificio, rodéalo por la esquina más corta */
+function coverWaypoint(f, c) {
+  const o = c.o;
+  if (!segRect(f.x, f.y, c.q.x, c.q.y, o)) return c.q;
+  const r = f.def.radius + 1.2;
+  let best = c.q, bd = 1e9;
+  for (const [x, y] of [[o.x0 - r, o.y0 - r], [o.x1 + r, o.y0 - r], [o.x0 - r, o.y1 + r], [o.x1 + r, o.y1 + r]]) {
+    if (segRect(f.x, f.y, x, y, o)) continue;
+    const d = Math.hypot(x - f.x, y - f.y) + Math.hypot(c.q.x - x, c.q.y - y);
+    if (d < bd) { bd = d; best = { x, y }; }
+  }
+  return best;
+}
+function startReload(f) {
+  const R = f.def.ranged;
+  if (f.reserve <= 0) { f.empty = true; addLog(f, `${f.def.name} sin munición`, ''); return; }
+  const th = nearestEnemy(f, ['ground'], 700, true), c = th && findCover(f, th);
+  if (c) { f.cover = { ...c, t: 0, reloading: false }; addLog(f, `${f.def.name} corre a cubierto para recargar`, ''); }
+  else { f.reload = R.reload; addLog(f, R.rocket ? 'Recarga el lanzacohetes' : 'Recarga el fusil', ''); }
+}
+function finishReload(f) {
+  const R = f.def.ranged;
+  if (f.reserve !== Infinity) f.reserve--;
+  f.ammo = R.magazine; addLog(f, R.rocket ? 'Cohete cargado' : 'Cargador listo', '');
+}
+/* el lanzacohetes guarda sus cohetes para vehículos; a la infantería solo dispara si la tiene a menos de 100 m */
+function launcherTarget(f) {
+  const R = f.def.ranged; let best = null, bs = Infinity;
+  for (const o of fighters) {
+    if (o === f || !active(o) || o.team === f.team || dom(o) !== 'ground') continue;
+    const d = Math.hypot(o.x - f.x, o.y - f.y);
+    if (o.def.heavy ? d > R.range * 1.2 : d > 100) continue;
+    if (!canSee(f, o)) continue;
+    const sc = d - (o.def.heavy ? 1e5 : 0); if (sc < bs) { bs = sc; best = o; }
+  }
+  return f.empty ? null : best;
 }
 function canSee(f, o) {
   const air = dom(o) === 'air', d = Math.hypot(o.x - f.x, o.y - f.y);
@@ -536,10 +671,20 @@ function update(dt) {
     if (f.stun > 0) { f.stun -= dt; f.vx *= decay; f.vy *= decay; f.moving = Math.max(0, f.moving - dt * 6); clampWalk(f); continue; }
 
     if (f.def.throwAt && airThrow(f, dt)) { clampWalk(f); continue; }
-    const t = nearestEnemy(f);
+    if (f.def.ranged && f.reload > 0) { f.reload -= dt; if (f.reload <= 0) finishReload(f); }   // la recarga sigue aunque no vea a nadie
+    if (f.def.ranged && !f.cover && !f.empty && f.ammo <= 0 && f.reload <= 0 && !f.attack) startReload(f);
+    const t = f.def.ranged && f.def.ranged.prefer ? launcherTarget(f) : nearestEnemy(f);
     let tvx = 0, tvy = 0, direct = false;
     const walk = f.def.speed;
-    if (t) {
+    if (f.cover) {   // corre a la cubierta, recarga detrás y vuelve a salir
+      const c = f.cover; c.t += dt; f.raise += (0 - f.raise) * (1 - Math.exp(-dt * 8));
+      if (f.ammo > 0 || f.empty) f.cover = null;
+      else if (!c.reloading) {
+        const wp = coverWaypoint(f, c), dx = wp.x - f.x, dy = wp.y - f.y, d = Math.hypot(dx, dy) || 1;
+        if (Math.hypot(c.q.x - f.x, c.q.y - f.y) < 1.3 || c.t > 8) { c.reloading = true; f.reload = f.def.ranged.reload; addLog(f, `${f.def.name} se cubre y recarga`, ''); }
+        else { tvx = dx / d * walk; tvy = dy / d * walk; if (Math.abs(dx) > 0.05) f.face = dx > 0 ? 1 : -1; }
+      }
+    } else if (t) {
       const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 0.001;
       const ux = dx / dist, uy = dy / dist;
       const windingUp = f.attack && f.attack.A && f.attack.A.homing && f.attack.t < f.attack.windup;
@@ -549,7 +694,6 @@ function update(dt) {
       if (f.def.ranged) {
         /* ---- tirador: no se acerca, solo dispara ---- */
         const R = f.def.ranged;
-        if (f.reload > 0) { f.reload -= dt; if (f.reload <= 0) { f.ammo = R.magazine; addLog(f, 'Cargador listo', ''); } }
         const wantAim = f.reload <= 0 && dist <= R.range;
         f.raise += ((wantAim ? 1 : 0) - f.raise) * (1 - Math.exp(-dt * f.def.attackSpeed / R.aimDist * 2));
         if (f.attack) {
@@ -560,8 +704,7 @@ function update(dt) {
           f.cooldown -= dt;
           if (dist < f.def.ai.minKeep) { tvx = -ux * walk * 0.8; tvy = -uy * walk * 0.8; }
           else if (dist > f.def.ai.maxKeep) { tvx = ux * walk; tvy = uy * walk; }
-          if (f.ammo <= 0 && f.reload <= 0) { f.reload = R.reload; addLog(f, 'Recarga el fusil', ''); }
-          else if (f.cooldown <= 0 && wantAim && f.ammo > 0) {
+          if (f.cooldown <= 0 && wantAim && f.ammo > 0) {
             const windup = Math.max(0.02, (1 - f.raise) * R.aimDist / f.def.attackSpeed + 0.02);
             f.attack = { ranged: true, t: 0, windup, recover: R.recoverDist / f.def.attackSpeed, fired: false };
           }
@@ -607,6 +750,7 @@ function update(dt) {
     }
     if (direct) { f.vx = tvx; f.vy = tvy; }
     else { const k = 1 - Math.exp(-14 * dt); f.vx += (tvx - f.vx) * k; f.vy += (tvy - f.vy) * k; }
+    slideVel(f);
     f.x += f.vx * dt; f.y += f.vy * dt;
     const sp = Math.hypot(f.vx, f.vy);
     f.walk += sp / f.def.stride * Math.PI * 2 * dt;
@@ -626,7 +770,7 @@ function update(dt) {
   if (SIM.over) SIM.overT += dt;
 }
 
-function clampWalk(f) { f.x = clamp(f.x, WALK.x0, WALK.x1); f.y = clamp(f.y, WALK.y0, WALK.y1); }
+function clampWalk(f) { f.x = clamp(f.x, WALK.x0, WALK.x1); f.y = clamp(f.y, WALK.y0, WALK.y1); pushOut(f); }
 
 function separate() {
   for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++) {
@@ -652,8 +796,27 @@ function aimPoint(f, lx, ly, px, py) {
 }
 function chest(o) { return aimPt(o); }
 
+function fireRocket(f, t, dist) {
+  const R = f.def.ranged;
+  f.ammo--; f.recoil = 1;
+  const [mx, my] = aimPoint(f, 0.7, -0.52, 0.05, -0.52), m = localToWorld(f, mx, my), c = aimPt(t);
+  const hit = Math.random() < R.accuracy(dist);
+  let gx = t.x, gy = t.y;
+  if (!hit) { const a = rand(0, Math.PI * 2), r = rand(2, 7); gx += Math.cos(a) * r; gy += Math.sin(a) * r * 0.6; }
+  const tx = hit ? c.x : gx, ty = hit ? c.y : gy;
+  shoot({ kind: 'rocket', sx: m.x, sy: m.y, tx, ty, hit, from: f, target: t, weapon: R, speed: R.bullet, real: dist, w: 0.12, tail: 8, color: '255,225,160',
+    onArrive: () => {
+      if (hit && active(t)) { applyHit(f, t, R, { x: tx, y: ty }, 'shell'); explode(gx, gy, R, f, t); }
+      else { addLog(f, `${R.name}: fallado`, '', true); explode(gx, gy, R, f); }
+    } });
+  effects.push({ kind: 'muzzle', x: m.x, y: m.y, t: 0, life: 0.1, sortY: f.y + 0.01, s: 2 });
+  effects.push({ kind: 'dust', x: f.x - f.face * 1.6, y: f.y, t: 0, life: 0.9 });   // llamarada trasera
+  addLog(f, `Dispara ${R.name}`, '');
+  shake = Math.max(shake, 3);
+}
 function fire(f, t, dist) {
   const R = f.def.ranged;
+  if (R.rocket) return fireRocket(f, t, dist);
   f.ammo--; f.recoil = 1;
   const [mx, my] = aimPoint(f, 0.62, -0.52, 0.05, -0.52);
   const m = localToWorld(f, mx, my), c = aimPt(t);
@@ -686,7 +849,13 @@ function updateBullets(dt) {
     if (b.p >= 1) {
       b.p = 1; b.done = true; b.x = b.tx; b.y = b.ty;
       if (b.onArrive) b.onArrive(b);
-      else if (b.hit && active(b.target)) applyHit(b.from, b.target, b.weapon, { x: b.tx, y: b.ty }, 'shot');
+      else if (b.hit && active(b.target)) {
+        if (losClear(b.from, b.target)) applyHit(b.from, b.target, b.weapon, { x: b.tx, y: b.ty }, 'shot');
+        else {   // el blanco se metió tras un muro mientras volaba la bala
+          effects.push({ kind: 'clink', x: b.tx, y: b.ty, t: 0, life: 0.25, sortY: b.ty + 0.01 });
+          if (!b.quiet) addLog(b.from, `${b.weapon.name}: se clava en el muro`, '', true);
+        }
+      }
       else if (!b.hit) {
         effects.push({ kind: 'puff', air: b.target && b.target.def.domain === 'air', x: b.tx, y: b.ty + 0.6, t: 0, life: 0.4 });
         if (!b.quiet) addLog(b.from, `${b.weapon.name}: fallado`, '', true);
@@ -839,7 +1008,7 @@ function thinkTank(f, dt) {
   f.heading += clamp(dh, -D.hullRate * dt, D.hullRate * dt);
   const target = tv * Math.max(0, Math.cos(dh));
   f.spd += clamp(target - f.spd, -8 * dt, 4 * dt);
-  f.vx = Math.cos(f.heading) * f.spd; f.vy = Math.sin(f.heading) * f.spd;
+  f.vx = Math.cos(f.heading) * f.spd; f.vy = Math.sin(f.heading) * f.spd; slideVel(f);
   f.x += f.vx * dt; f.y += f.vy * dt;
   f.walk += f.spd * dt;
   f.face = Math.cos(f.heading) >= 0 ? 1 : -1;
@@ -2190,6 +2359,7 @@ function drawSoldier(c, f) {
   const bob = Math.abs(Math.sin(f.walk)) * 0.03 * f.moving + Math.sin(SIM.time * 2.6 + f.id) * 0.005;
   c.translate(0, -bob);
   legs(c, f, camo, '#1a1a1a');
+  if (f.def.launcher && f.reserve > 0) for (let i = 0; i < Math.min(2, f.reserve); i++) { rr(c, -0.27 - i * 0.05, -0.64 + i * 0.03, 0.1, 0.3, 0.03, i ? '#4a4f35' : '#5a5f40', lw * 0.7); c.fillStyle = '#9aa070'; c.fillRect(-0.27 - i * 0.05, -0.64 + i * 0.03, 0.1, 0.04); }   // cohetes de repuesto a la espalda
   rr(c, -0.16, -0.65, 0.32, 0.39, 0.06, camo, lw);
   rr(c, -0.14, -0.62, 0.28, 0.3, 0.04, olive, lw * 0.8);
   c.fillStyle = oliveD; for (let i = 0; i < 3; i++) c.fillRect(-0.11 + i * 0.075, -0.45, 0.06, 0.09);
@@ -2204,10 +2374,17 @@ function drawSoldier(c, f) {
   c.save();
   c.translate(lerp(0.0, 0.05, raise) - rec, lerp(-0.42, -0.52, raise));
   c.rotate(ang);
-  rr(c, -0.12, -0.035, 0.24, 0.07, 0.015, '#2a2a2e', lw * 0.7);
-  rr(c, 0.1, -0.022, 0.48, 0.045, 0.01, '#222226', lw * 0.6);
-  rr(c, -0.26, -0.03, 0.15, 0.08, 0.02, '#3b3326', lw * 0.6);
-  rr(c, -0.02, 0.03, 0.05, 0.1, 0.01, '#1c1c20', lw * 0.6);
+  if (f.def.launcher) {   // tubo RPG-7 sobre el hombro, con la ojiva asomando mientras tenga cohete
+    rr(c, -0.44, -0.045, 1.0, 0.09, 0.03, '#4b5036', lw * 0.7);
+    rr(c, -0.5, -0.065, 0.09, 0.13, 0.02, '#2a2a2e', lw * 0.6);
+    rr(c, 0.2, 0.04, 0.05, 0.1, 0.01, '#1c1c20', lw * 0.6);
+    if (f.ammo > 0) { c.beginPath(); c.moveTo(0.54, -0.07); c.lineTo(0.8, 0); c.lineTo(0.54, 0.07); c.closePath(); c.fillStyle = '#6b7048'; c.fill(); c.strokeStyle = OUT; c.lineWidth = lw * 0.6; c.stroke(); }
+  } else {
+    rr(c, -0.12, -0.035, 0.24, 0.07, 0.015, '#2a2a2e', lw * 0.7);
+    rr(c, 0.1, -0.022, 0.48, 0.045, 0.01, '#222226', lw * 0.6);
+    rr(c, -0.26, -0.03, 0.15, 0.08, 0.02, '#3b3326', lw * 0.6);
+    rr(c, -0.02, 0.03, 0.05, 0.1, 0.01, '#1c1c20', lw * 0.6);
+  }
   c.restore();
   const [h1x, h1y] = aimPoint(f, 0.22, -0.5, 0.05, -0.52);
   const hx = lerp(0.18, h1x - rec, raise), hy = lerp(-0.36, h1y, raise);
@@ -2324,9 +2501,10 @@ function drawFighter(f) {
     const w = Math.max(22, f.def.length ? f.def.length * 0.5 * cam.ppm : hpx * 0.6), bh = Math.max(4, Math.min(10, hpx * 0.06));
     const top = y - hpx * (f.def.warCry ? 1.25 : 1.12) - bh;
     hpBar(f, x, top, w, bh);
-    if (f.def.ranged && f.reload > 0) {
+    const label = f.def.ranged && (f.reload > 0 ? (f.cover ? 'recargando a cubierto' : 'recargando') : f.cover ? 'busca cubierta' : f.empty ? 'sin munición' : '');
+    if (label) {
       ctx.fillStyle = '#ffe9a8'; ctx.font = `${Math.max(10, hpx * 0.14)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText('recargando', x, top - 4);
+      ctx.fillText(label, x, top - 4);
     }
   }
 }
@@ -2677,7 +2855,7 @@ function portrait(key) {
   const c = document.createElement('canvas'); c.width = 104; c.height = 104;
   const g = c.getContext('2d');
   const def = SPECIES[key], dummy = makeFighter({ id: 2, species: key, team: ui.team, x: 0, y: 0 });
-  dummy.raise = key === 'soldier' ? 1 : 0; dummy.face = 1; dummy.heading = 0; dummy.turretA = 0;
+  dummy.raise = key === 'soldier' || key === 'rpg' ? 1 : 0; dummy.face = 1; dummy.heading = 0; dummy.turretA = 0;
   if (def.portrait) { def.portrait(g, dummy); return c; }
   const s = 104 * 0.76 * (1.8 / Math.max(1.8, def.height)) * 1.08;
   g.translate(48, 100); g.scale(s, s);
@@ -2839,7 +3017,7 @@ window.addEventListener('keydown', e => {
 const RANGE_TXT = v => v >= 1000 ? `${+(v / 1000).toFixed(1)} km` : `${+v.toFixed(2)} m`;
 function weaponsOf(d) {
   if (d.weapons) return Object.values(d.weapons).map(w => ({ ...w, reachV: w.range }));
-  if (d.ranged) return [{ ...d.ranged, reachV: d.ranged.range, ammo: d.ranged.magazine }];
+  if (d.ranged) return [{ ...d.ranged, reachV: d.ranged.range, ammo: d.ranged.reserve != null ? d.ranged.magazine * (1 + d.ranged.reserve) : d.ranged.magazine }];
   const list = Object.values(d.attacks).map(a => ({ ...a, targets: ['ground'], reachV: a.dash ? a.max : a.reach }));
   if (d.throwAt) list.push({ ...d.throwAt, reachV: d.throwAt.range });
   return list;

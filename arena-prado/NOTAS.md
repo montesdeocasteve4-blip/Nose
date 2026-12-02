@@ -16,6 +16,7 @@
 | Cargas y rearme | `function pickLoadout(`, `function rearmStep(`, `const BASES` |
 | Mapa fijo "Valle de la Frontera" (bosque, granjas, río y ciudad, nieve, desierto) | `function buildWorld(`, `function placeBases(` |
 | Vida de edificios, vehículos y árboles; daños colaterales | `const DMG`, `function collateral(`, `function repairWorld(` |
+| Colisión con edificios, cubierta y recarga a cubierto | `function pushOut(`, `function findCover(`, `function startReload(`, `function losClear(` |
 | Visión y línea de visión (cada unidad ve por separado; disparo aparte por arma) | `function canSee(`, `function losClear(`, `sight`/`sightAir` en `SPECIES` |
 | Dibujo del mapa y bases | `function drawField(`, `function drawBase(`, `function drawDecor(`, `function buildOverview(` |
 | Sprites | `function drawHuman(`, `drawBoxer(`, `drawSoldier(`, `drawAres(`, `drawTank(`, `drawJetShape(`, `drawHeliShape(`, `drawAir(` |
@@ -26,6 +27,8 @@
 - Cada arma declara a quién alcanza (`targets`: tierra o aire). Un avión posado cuenta como blanco de tierra, y uno que vuelve a la base sigue siendo blanco.
 - Los jets nunca salen del mapa (prioridad de no salir). Un solo mapa fijo: Base Azul en la llanura del suroeste, Base Roja en el desierto del sureste.
 - Cada unidad solo ataca lo que ve: `sight` (tierra, campo abierto) y `sightAir` (aviones). Edificios, bosque y montañas tapan según su altura; si no ve a nadie, avanza hacia el enemigo sin disparar.
+- Los edificios en pie son sólidos para quien camina o rueda (los escombros no) y cubren: cubrirse es romper la línea de visión. Un soldado sin munición corre al edificio que lo tape del enemigo, recarga detrás y sale. Las balas en vuelo se clavan en el muro si el blanco se oculta.
+- Lanzacohetes (`rpg`): RPG-7, 3 cohetes en total, guarda los cohetes para vehículos (infantería solo a menos de 100 m).
 - El campo empieza intacto. Casi todo se destruye por explosiones (rocas y montañas no); reiniciar, vaciar o "Reconstruir" lo deja como nuevo.
 - Interfaz solo para teléfono. Sin cartel de victoria. Registro con mensajes repetidos agrupados (×N).
 - Ares se calcula desde sus hazañas del mito, no entra como referencia de la tabla.
