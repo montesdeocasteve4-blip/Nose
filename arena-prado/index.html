@@ -207,11 +207,11 @@ const SPECIES = {
     draw: drawHuman,
   },
   /* Peak: boxeador de élite en su mejor momento (peso pesado alto). Un campeón en su prime pega con ~3× la energía
-     de un golpe medio (≈420 J, el puño de un pesado va a 10-12 m/s con ~4 kg detrás), encaja ~4× más que una persona
+     de un golpe medio (≈420 J, el puño de un pesado va a 10-12 m/s con ~4 kg detrás), encaja ~3× más que una persona
      sin entrenar, esprinta a ~8 m/s y su jab llega en unos 90 ms. Solo boxea: no patea. */
   peak: {
     name: 'Peak', height: 1.95, radius: 0.32, stride: 2.2,
-    hp: 0.0000000000012,                  // ≈ 5 020 J: cae con 12 golpes de otro Peak
+    hp: 0.0000000000009,                  // ≈ 3 770 J (3× una persona): cae con 9 golpes de otro Peak y con 2 disparos de fusil
     speed: 8, attackSpeed: 6,
     attacks: {
       punch: { name: 'Golpe de boxeo', damage: 0.0000000000001, reach: 0.9, windupDist: 0.22, strikeDist: 0.55, recoverDist: 0.4, lunge: 0.2,
