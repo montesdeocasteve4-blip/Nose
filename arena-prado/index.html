@@ -260,7 +260,7 @@ const SPECIES = {
      Dispara APFSDS contra blindados y HE contra todo lo demás. */
   tank: {
     name: 'Tanque', heavy: true, height: 3.2, length: 7.9, radius: 1.9, stride: 3,
-    hp: 0.0000008,
+    hp: 0.0000000075,                    // ≈ 31 MJ: cae con ~3 proyectiles de 120 mm o 1 bomba JDAM
     speed: 20, combatSpeed: 12, attackSpeed: 12,
     turretRate: 0.7, hullRate: 0.6,          // rad/s (~40°/s torreta)
     weapons: {
@@ -278,14 +278,22 @@ const SPECIES = {
      Vuela a 670 m/s y gira como máximo a 9 g, así que entre pasadas da una vuelta de varios kilómetros. */
   f22: {
     name: 'F-22', domain: 'air', heavy: true, height: 5.08, length: 18.9, span: 13.6, radius: 7, stride: 1,
-    // Vida: ≈ 630 MJ (antes 209 GJ). Un caza real cae con 1 o 2 impactos de misil aire-aire, no con 625: 2 AIM-120 (8e-8 Mt cada uno) lo derriban.
-    hp: 0.00000015, speed: 670, attackSpeed: 670,
+    // Vida ≈ 63 MJ: un AIM-120 (ojiva de 22 kg ≈ 92 MJ) o dos AIM-9X (9.4 kg ≈ 39 MJ) derriban un caza, como en la realidad.
+    hp: 0.000000015, speed: 670, attackSpeed: 670,
     altitude: 300, gLimit: 9, cornerSpeed: 190, runSpeed: 220, maxTurn: 0.55, accel: 15, decel: 40, rearm: 45,
     weapons: {
-      aim120: { name: 'AIM-120 AMRAAM', damage: 0.00000008, ammo: 2, range: 160000, minRange: 400, speed: 1370, pk: 0.6, cooldown: 3, targets: ['air'] },
-      aim9: { name: 'AIM-9X Sidewinder', damage: 0.00000008, ammo: 2, range: 35000, minRange: 300, cone: 0.6, speed: 900, pk: 0.8, cooldown: 2, targets: ['air'] },
+      aim120: { name: 'AIM-120 AMRAAM', damage: 0.000000022, ammo: 6, range: 160000, minRange: 400, speed: 1370, pk: 0.6, cooldown: 3, targets: ['air'] },
+      aim9: { name: 'AIM-9X Sidewinder', damage: 0.0000000094, ammo: 2, range: 35000, minRange: 300, cone: 0.6, speed: 900, pk: 0.8, cooldown: 2, targets: ['air'] },
       jdam: { name: 'GBU-32 JDAM', damage: 0.00000008, ammo: 2, range: 900, cep: 5, splash: 30, full: 6, knock: 14, stun: 0.6, targets: ['ground'] },
-      gun: { name: 'Cañón M61A2 20 mm', damage: 0.000000000012, airDmg: 0.000000005, ammo: 480, burst: 100, range: 1200, cone: 0.08, knock: 1.5, stun: 0.2, targets: ['air', 'ground'] },
+      // GBU-39 SDB: bomba de 250 lb con ~16 kg de explosivo (≈ 67 MJ); cabe de a 4 por soporte
+      sdb: { name: 'GBU-39 SDB', damage: 0.000000016, ammo: 8, range: 900, cep: 3, splash: 14, full: 3, knock: 8, stun: 0.4, targets: ['ground'] },
+      gun: { name: 'Cañón M61A2 20 mm', damage: 0.000000000012, airDmg: 0.0000000007, ammo: 480, burst: 100, range: 1200, cone: 0.08, knock: 1.5, stun: 0.2, targets: ['air', 'ground'] },
+    },
+    // Cargas internas reales (sin soportes externos, para conservar el sigilo). El piloto elige según el enemigo.
+    loadouts: {
+      air:    { name: 'superioridad aérea', ammo: { aim120: 6, aim9: 2, jdam: 0, sdb: 0, gun: 480 } },
+      strike: { name: 'ataque con JDAM',    ammo: { aim120: 2, aim9: 2, jdam: 2, sdb: 0, gun: 480 } },
+      sdb:    { name: 'ataque con SDB',     ammo: { aim120: 2, aim9: 2, jdam: 0, sdb: 8, gun: 480 } },
     },
     think: thinkJet, draw: drawJetShape, portrait: jetPortrait,
   },
@@ -357,7 +365,7 @@ function makeFighter(p) {
     ammo: def.ranged ? def.ranged.magazine : 0, reload: 0, raise: 0, recoil: 0,
     variant: p.id * 7 + 3,
     heading: dirA, turretA: dirA, spd: 0, alt: def.altitude || 0, bank: 0,
-    ammoW: Object.fromEntries(Object.entries(def.weapons || {}).map(([k, w]) => [k, w.ammo])),
+    ammoW: def.loadouts ? { ...def.loadouts.strike.ammo } : Object.fromEntries(Object.entries(def.weapons || {}).map(([k, w]) => [k, w.ammo])),
     cd: Object.fromEntries(Object.keys(def.weapons || {}).map(k => [k, rand(0.8, 2)])),
     retired: false, gone: false, crashed: false, trail: [], v: def.domain === 'air' ? def.speed * 0.6 : 0, away: false, rearming: false, rearmT: 0, aimMain: 0, mgAim: -0.4, mgFace: 0, burst: null, gun: null,
   };
@@ -811,23 +819,32 @@ function updateAir(f, dt) {
 }
 
 /* gira como máximo a gLimit (ω = g·n / v) y vuela siempre a su velocidad */
+/* el piloto elige la carga según lo que hay en el mapa */
+function pickLoadout(f) {
+  const L = f.def.loadouts, en = fighters.filter(o => !o.ko && o.team !== f.team);
+  const air = en.some(o => o.def.domain === 'air'), gnd = en.filter(o => o.def.domain === 'ground');
+  if (!gnd.length) return L.air;                         // solo aviones: 6 AIM-120 + 2 AIM-9X
+  if (air || gnd.some(o => o.def.heavy)) return L.strike; // blindados o amenaza mixta: 2 JDAM
+  return L.sdb;                                           // infantería: 8 SDB
+}
+
 /* base aérea: aproximación por dos puntos alineados con la pista, aterrizaje, rearme y despegue */
 const BASE = { x0: 1000, x1: 1700, y: 1470, w: 40 };
 function rearmStep(f, dt) {
   const D = f.def, B = BASE;
   const moveStraight = () => { f.vx = Math.cos(f.heading) * f.v; f.vy = Math.sin(f.heading) * f.v; f.x += f.vx * dt; f.y += f.vy * dt; f.bank *= 0.95; };
   if (f.rstate === 'inbound') {
-    const wps = [{ x: B.x0 - 900, y: B.y }, { x: B.x0 - 350, y: B.y }], w = wps[f.wp];
+    const wps = [{ x: B.x0 - 1500, y: B.y }, { x: B.x0 - 500, y: B.y }], w = wps[f.wp];   // entrada larga: 1 km en recta para alinearse
     flyJet(f, Math.atan2(w.y - f.y, w.x - f.x), dt, 110);   // aproximación lenta: radio de giro ~200 m
-    if (Math.hypot(w.x - f.x, w.y - f.y) < 250) {
+    if (Math.hypot(w.x - f.x, w.y - f.y) < (f.wp ? 130 : 220)) {
       if (f.wp === 0) f.wp = 1;
-      else if (Math.abs(angDiff(0, f.heading)) < 0.8) { f.rstate = 'final'; addLog(f, `${D.name} aterriza en la base aérea`, ''); }
+      else if (Math.abs(angDiff(0, f.heading)) < 0.5) { f.rstate = 'final'; addLog(f, `${D.name} aterriza en la base aérea`, ''); }
       else f.wp = 0;   // mal alineado: da otra vuelta
     }
   } else if (f.rstate === 'final') {
     const tx = B.x0 + 40, d = Math.hypot(tx - f.x, B.y - f.y);
     flyJet(f, Math.atan2(B.y - f.y, tx - f.x), dt, 80);
-    f.alt = Math.min(f.alt, D.altitude * clamp(d / 390, 0, 1));
+    f.alt = Math.min(f.alt, D.altitude * clamp(d / 900, 0, 1));
     if (f.x >= tx - 5) { f.alt = 0; f.heading = 0; f.y = B.y; f.rstate = 'rollout'; }
   } else if (f.rstate === 'rollout') {
     f.v = Math.max(0, f.v - 15 * dt); moveStraight();
@@ -835,8 +852,8 @@ function rearmStep(f, dt) {
   } else if (f.rstate === 'rearm') {
     f.vx = f.vy = 0;
     if ((f.rearmT -= dt) <= 0) {
-      for (const k in D.weapons) f.ammoW[k] = D.weapons[k].ammo;
-      f.rstate = 'takeoff'; addLog(f, `${D.name} rearmado: despega`, '');
+      const ld = pickLoadout(f); f.ammoW = { ...ld.ammo }; f.loadName = ld.name;
+      f.rstate = 'takeoff'; addLog(f, `${D.name} rearmado (${f.loadName}): despega`, '');
     }
   } else if (f.rstate === 'takeoff') {
     f.v += 25 * dt; moveStraight();
@@ -886,21 +903,23 @@ function thinkJet(f, dt) {
     return;
   }
   const groupOf = (c, r) => fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground' && Math.hypot(o.x - c.x, o.y - c.y) < r);
-  // JDAM: en una misma pasada reparte las bombas entre distintos grupos o blindados que tenga por delante
-  if (f.ammoW.jdam > 0 && f.cd.jdam <= 0) {
+  // bombas: en una misma pasada reparte las que lleva entre los grupos que tenga por delante (JDAM a blindados, SDB a infantería)
+  if ((f.ammoW.jdam > 0 || f.ammoW.sdb > 0) && f.cd.jdam <= 0) {
     if (f.passT === undefined || SIM.time - f.passT > 3) f.bombed = [];
-    let best = null, bs = 0;
+    let best = null, bs = 0, bkey = null;
     for (const o of fighters) {
       if (!active(o) || o.team === f.team || o.def.domain !== 'ground') continue;
       if (Math.hypot(o.x - f.x, o.y - f.y) > W.jdam.range) continue;
       if (Math.abs(angDiff(Math.atan2(o.y - f.y, o.x - f.x), f.heading)) > 0.5) continue;
-      if (f.bombed.some(q => Math.hypot(q.x - o.x, q.y - o.y) < 25)) continue;
+      const key = o.def.heavy && f.ammoW.jdam > 0 ? 'jdam' : f.ammoW.sdb > 0 ? 'sdb' : f.ammoW.jdam > 0 ? 'jdam' : null;
+      if (!key) continue;
+      if (f.bombed.filter(q => Math.hypot(q.x - o.x, q.y - o.y) < 25).length >= (key === 'sdb' ? 3 : 1)) continue;
       const g = groupOf(o, 20), score = g.length + (o.def.heavy ? 3 : 0);
-      if (score > bs) { bs = score; best = g; }
+      if (score > bs) { bs = score; best = g; bkey = key; }
     }
     if (best && (bs >= 2 || f.ammoW.gun <= 0)) {
       const cx = best.reduce((a, o) => a + o.x, 0) / best.length, cy = best.reduce((a, o) => a + o.y, 0) / best.length;
-      dropBomb(f, cx, cy); f.bombed.push({ x: cx, y: cy }); f.passT = SIM.time;
+      dropBomb(f, cx, cy, bkey); f.bombed.push({ x: cx, y: cy }); f.passT = SIM.time;
     }
   }
   // cañón: barre a todo el grupo alrededor del objetivo
@@ -933,9 +952,9 @@ function launchMissile(f, t, key) {
   addLog(f, `Lanza ${W.name}`, '');
 }
 
-function dropBomb(f, x, y) {
-  const W = f.def.weapons.jdam;
-  f.ammoW.jdam--; f.cd.jdam = 0.3;
+function dropBomb(f, x, y, key = 'jdam') {
+  const W = f.def.weapons[key];
+  f.ammoW[key]--; f.cd.jdam = key === 'sdb' ? 0.15 : 0.3;
   // guiado GPS: cae sobre las coordenadas fijadas al soltarla, con error circular de ~5 m
   const r = W.cep * Math.sqrt(-2 * Math.log(1 - Math.random() * 0.999)) * 0.85, a = rand(0, Math.PI * 2);
   const tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r * 0.8;
@@ -1993,6 +2012,7 @@ function renderRoster() {
       <dt>Velocidad</dt><dd>${sp}</dd><dt>Ataque</dt><dd>${d.attackSpeed} m/s</dd>
       <dt>Alcance máx.</dt><dd>${RANGE_TXT(Math.max(...ws.map(w => w.reachV || 0)))}</dd>
       <dt>Ataca a</dt><dd>${TG(tg)}</dd><dt>Impactos de su igual</dt><dd>${hits.toLocaleString('es')}</dd></dl>
+      ${d.loadouts ? `<p class="note">Carga según el enemigo: ${Object.values(d.loadouts).map(l => `${l.name} (${Object.entries(l.ammo).filter(([k, v]) => v > 0 && k !== 'gun').map(([k, v]) => `${v}× ${d.weapons[k].name}`).join(', ')})`).join(' · ')}</p>` : ''}
       <ul class="weps">${ws.map(w => `<li><b>${w.name}</b><span>${fmt(w.damage)} Mt${w.airDmg ? ` (a aviones ${fmt(w.airDmg)})` : ''} · ${RANGE_TXT(w.reachV)}${w.ammo ? ` · ${w.ammo.toLocaleString('es')} tiros` : ''} · ${TG(w.targets)}</span></li>`).join('')}</ul></article>`;
   }).join('');
   box.querySelectorAll('canvas[data-portrait]').forEach(c => { const p = portrait(c.dataset.portrait); p.className = 'pimg'; c.replaceWith(p); });
