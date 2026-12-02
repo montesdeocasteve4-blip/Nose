@@ -1,183 +1,185 @@
 <title>Arena del Prado</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout: mapa de juego con panel de personajes arriba y botones redondos abajo; tablas de registro debajo */
+/* Layout: app de teléfono a pantalla completa. Barra superior fina, mapa en el centro, dock de personajes y controles abajo al alcance del pulgar; registro, fichas y ajustes en una hoja inferior */
 :root{
-  --bg:#eef0f4; --panel:#ffffff; --line:#d9dce6; --fg:#1b1d29; --muted:#5f6478;
-  --accent:#e8742a; --accent-ink:#ffffff; --chip:#eceef4;
-  --hud:#1a1626; --hud-2:#2a2340; --gold:#e8b74a; --hud-ink:#fff6e2;
-  --blue:#3b82f6; --red:#ef4444;
-  --f-display:"Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
-  --f-body:"Inter", system-ui, -apple-system, sans-serif;
-  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12111a; --panel:#1c1a28; --line:#2e2b40; --fg:#eceaf6; --muted:#9e9ab6; --chip:#272438; color-scheme:dark;
-}}
-:root[data-theme="dark"]{
-  --bg:#12111a; --panel:#1c1a28; --line:#2e2b40; --fg:#eceaf6; --muted:#9e9ab6; --chip:#272438; color-scheme:dark;
+  --bg:#120f1c; --bar:#1b1629; --bar2:#251e3a; --card:#2a2242; --line:#3d3360;
+  --ink:#fff6e2; --muted:#b9b0d8; --gold:#e8b74a; --gold-ink:#2a1d00; --accent:#ff8a3d;
+  --blue:#3b82f6; --red:#ef4444; --good:#5fd35f;
+  --f-display:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.45;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
-.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
-h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4vw,38px);margin:0;line-height:1;letter-spacing:.01em}
-.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
-.kbd{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-.kbd b{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:1px 6px;color:var(--fg);font-weight:500}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 
-.stage{position:relative;border-radius:18px;overflow:hidden;background:#1a1626;height:min(70vh,680px);min-height:420px;max-width:100%;box-shadow:0 14px 40px -22px rgba(10,6,30,.7)}
-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-canvas.placing{cursor:crosshair}
-.hud{position:absolute;inset:0;pointer-events:none}
-.hud > *{pointer-events:auto}
-.toppanel{background:linear-gradient(180deg,var(--hud-2),var(--hud));border:2px solid var(--gold);border-radius:16px;padding:8px 10px;display:flex;gap:10px;align-items:center;color:var(--hud-ink);box-shadow:0 6px 0 rgba(0,0,0,.25)}
-.cards{display:flex;gap:8px;overflow-x:auto;flex:1;min-width:0;padding-bottom:2px;scrollbar-width:thin}
-.card{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;width:74px;padding:5px 4px 6px;border-radius:12px;border:2px solid #4a4068;background:#231d36;color:var(--hud-ink);cursor:pointer;font:inherit}
-.card canvas{width:52px;height:52px;cursor:inherit;pointer-events:none}
-.card .nm{font-family:var(--f-display);font-size:13px;line-height:1}
-.card .ht{font-family:var(--f-mono);font-size:10px;color:#c9c1e6}
-.card:hover{border-color:#8a7cc0}
-.card.on{border-color:var(--gold);background:#3a2f12;box-shadow:inset 0 0 0 1px var(--gold)}
-.tools{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
-.toolrow{display:flex;gap:6px}
-.seg{display:flex;border-radius:10px;overflow:hidden;border:2px solid #4a4068}
-.seg button{flex:1;font-family:var(--f-display);font-size:13px;border:0;padding:5px 10px;background:#231d36;color:#c9c1e6;cursor:pointer}
+/* barra superior */
+.topbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line);flex:0 0 auto}
+.brand{font-family:var(--f-display);font-size:18px;letter-spacing:.01em;white-space:nowrap}
+.teams{display:flex;gap:6px;margin-left:auto}
+.teams span{font-family:var(--f-display);font-size:13px;padding:3px 9px;border-radius:999px;background:var(--bar2);border:2px solid var(--c);white-space:nowrap;font-variant-numeric:tabular-nums}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bar2);display:grid;place-items:center;flex:0 0 auto}
+.iconbtn svg{width:20px;height:20px}
+.status{height:26px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--bar);flex:0 0 auto;overflow:hidden}
+.hint,.slowtag{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hint{color:#ffe9a8}
+.slowtag{margin-left:auto;flex:0 0 auto;color:var(--gold-ink);background:var(--gold);padding:2px 8px;border-radius:999px;font-family:var(--f-display);font-weight:400}
+
+/* mapa */
+.stage{position:relative;flex:1 1 auto;min-height:0;background:#4f8a3b;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* dock de personajes */
+.dock{flex:0 0 auto;background:var(--bar);border-top:1px solid var(--line);padding:8px 0 6px}
+.dockhead{display:flex;gap:8px;align-items:center;padding:0 10px 8px}
+.seg{display:flex;border-radius:12px;overflow:hidden;border:1px solid var(--line);flex:0 0 auto}
+.seg button{border:0;padding:0 14px;height:36px;background:var(--bar2);color:var(--muted);font-family:var(--f-display);font-size:14px}
 .seg button.on[data-team="A"]{background:var(--blue);color:#fff}
 .seg button.on[data-team="B"]{background:var(--red);color:#fff}
-.tbtn{font-family:var(--f-display);font-size:13px;border-radius:10px;border:2px solid #4a4068;background:#231d36;color:var(--hud-ink);padding:5px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
-.tbtn.on{border-color:var(--gold);background:#3a2f12}
-.tbtn svg{width:14px;height:14px}
-.hint{background:rgba(20,16,32,.82);color:#ffe9a8;font-family:var(--f-display);font-size:13px;padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
-.statusrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:30px}
-.teams{display:flex;gap:6px;font-family:var(--f-display);font-size:14px;pointer-events:none}
-.teams span{background:rgba(20,16,32,.8);color:#fff;border-radius:999px;padding:3px 10px;border:2px solid var(--c)}
-.bottom{background:linear-gradient(180deg,var(--hud-2),var(--hud));border:2px solid var(--gold);border-radius:16px;padding:8px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
-.bottom > *{pointer-events:auto}
-.speedpill{display:flex;gap:4px;background:rgba(20,16,32,.85);border:2px solid #4a4068;border-radius:20px;padding:4px;flex-wrap:wrap}
-.speedpill button{font-family:var(--f-display);font-size:13px;border:0;border-radius:999px;padding:5px 9px;background:transparent;color:#d8d0f4;cursor:pointer}
-.speedpill button.on{background:var(--gold);color:#2a1d00}
-.radarbox{display:flex;gap:10px;align-items:center;color:var(--hud-ink)}
-.radarbox canvas{width:120px;height:120px;border-radius:50%;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 2px #4a4068}
-.radarinfo{display:flex;flex-direction:column;gap:2px;font-size:12px}
-.radarinfo b{font-family:var(--f-display);font-weight:400;font-size:15px}
-.radarinfo span{font-family:var(--f-mono)}
-.radarinfo small{color:#c9c1e6;max-width:110px;line-height:1.25}
-.slowtag{background:#3a2f12;border:2px solid var(--gold);color:#ffe9a8;font-family:var(--f-display);font-size:13px;padding:3px 10px;border-radius:999px}
-.round{display:flex;gap:10px;align-items:flex-end;flex:0 0 auto}
-.rbtn{border-radius:50%;display:grid;place-items:center;cursor:pointer;border:4px solid #f3d9a0;color:#fff;padding:0}
-.rbtn svg{width:44%;height:44%}
-.rbtn.small{width:54px;height:54px;background:radial-gradient(circle at 35% 30%,#7d6bc0,#4a3a86);border-color:#d7cdf3}
-.rbtn.small.on{border-color:var(--gold)}
-.rbtn.big{width:72px;height:72px;background:radial-gradient(circle at 35% 30%,#ff9a4a,#e0531c);box-shadow:0 0 18px rgba(255,120,40,.55)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:640px){
-  .stage{height:62vh;min-height:380px;border-radius:14px}
-  .toppanel{flex-direction:column;align-items:stretch;gap:6px;padding:6px}
-  .tools{flex-direction:row;flex-wrap:wrap}
-  .seg{flex:1}
-  .card{width:64px}.card canvas{width:44px;height:44px}
-  .rbtn.big{width:62px;height:62px}.rbtn.small{width:46px;height:46px}
-  .bottom{flex-direction:column-reverse;align-items:stretch}
-  .round{justify-content:flex-end}
-  .speedpill{align-self:flex-start}
-}
-.board{display:grid;grid-template-columns:1.7fr 1fr;gap:14px}
-@media (max-width:900px){.board{grid-template-columns:1fr}}
-.col{display:flex;flex-direction:column;gap:14px;min-width:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.panel h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:17px;letter-spacing:.02em}
-.note{font-size:12.5px;color:var(--muted);margin:0}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:700px}
-th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
-th:first-child,td:first-child{text-align:left}
-th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
-td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-td:first-child{font-family:var(--f-body);font-weight:700}
-td small{display:block;color:var(--muted);font-size:10.5px}
-.speedrow{display:flex;align-items:center;gap:12px}
-.speedval{font-family:var(--f-display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums;min-width:90px}
-input[type=range]{width:100%;accent-color:var(--accent)}
-.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto;font-size:12.5px}
-.log li{display:grid;grid-template-columns:54px 1fr auto;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px dashed var(--line)}
-.log .rep{font-family:var(--f-mono);color:var(--accent);font-weight:700;margin-left:6px}
-.log time{font-family:var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
-.log .dmg{font-family:var(--f-mono)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
-label.check{display:flex;gap:8px;align-items:center;font-size:13px}
+.tools{display:flex;gap:6px;margin-left:auto}
+.tbtn{height:36px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bar2);display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+.tbtn svg{width:15px;height:15px}
+.tbtn.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.cards{display:flex;gap:8px;overflow-x:auto;padding:0 10px 2px;scroll-snap-type:x proximity;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;width:70px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 6px;border-radius:14px;border:2px solid var(--line);background:var(--card);scroll-snap-align:start}
+.card canvas{width:48px;height:48px;pointer-events:none}
+.card .nm{font-family:var(--f-display);font-size:13px;line-height:1.1}
+.card .ht{font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.card.on{border-color:var(--gold);background:#3a2f12;box-shadow:0 0 0 2px rgba(232,183,74,.25)}
+
+/* controles */
+.controls{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bar2);border-top:1px solid var(--line)}
+.stepper{display:flex;align-items:center;border-radius:14px;border:1px solid var(--line);background:var(--bar);height:48px;overflow:hidden}
+.stepper button{width:36px;height:100%;border:0;background:transparent;font-size:22px;line-height:1;color:var(--muted)}
+.stepper output{min-width:46px;text-align:center;font-family:var(--f-display);font-size:17px;font-variant-numeric:tabular-nums}
+.radarbox{position:relative;width:52px;height:52px;flex:0 0 auto;margin-left:auto}
+.radarbox canvas{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 2px var(--line);display:block}
+.radarbox span{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-family:var(--f-mono);font-size:9px;background:var(--bar2);padding:0 4px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.rbtn{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--bar);display:grid;place-items:center;flex:0 0 auto}
+.rbtn svg{width:22px;height:22px}
+.rbtn.on{border-color:var(--gold);color:var(--gold)}
+.rbtn.big{width:56px;height:56px;border:0;background:radial-gradient(circle at 35% 30%,#ffa25c,#e0531c);box-shadow:0 0 16px rgba(255,120,40,.45);color:#fff}
+.rbtn.big svg{width:26px;height:26px}
+
+/* hoja inferior */
+.sheet{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet-backdrop{position:absolute;inset:0;background:rgba(5,3,12,.55)}
+.sheet-panel{position:relative;max-height:78%;display:flex;flex-direction:column;background:var(--bar);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.sheet-panel{animation:none}}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 4px}
+.tabs{display:flex;gap:6px;padding:4px 12px 10px;align-items:center}
+.tabs button{height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bar2);color:var(--muted);font-weight:700;font-size:13px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .x{margin-left:auto;width:36px;padding:0;display:grid;place-items:center}
+.pane{overflow-y:auto;padding:0 12px 16px;-webkit-user-select:text;user-select:text}
+.note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.45}
+
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"time dmg" "txt txt";gap:1px 8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.log time{grid-area:time;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.log li > span:not(.dmg){grid-area:txt}
+.log .dmg{grid-area:dmg;justify-self:end;font-family:var(--f-mono);font-size:11px;color:#ffd0a0}
+.log .rep{font-family:var(--f-mono);color:var(--gold);margin-left:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.empty{color:var(--muted);font-size:13px;padding:16px 2px}
+
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.pcard header{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.pimg{width:46px;height:46px;border-radius:12px;background:var(--bar2)}
+.pcard h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:18px}
+.pcard header small{color:var(--muted);font-size:12px}
+.pcard dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0;font-size:12.5px}
+.pcard dt{color:var(--muted)}
+.pcard dd{margin:0;text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pcard dd small{display:block;color:var(--muted);font-size:10.5px}
+.weps{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px;font-size:12px}
+.weps b{display:block;font-weight:700}
+.weps span{color:var(--muted);font-family:var(--f-mono);font-size:11px;overflow-wrap:anywhere}
+
+.setrow{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+.speedval{font-family:var(--f-display);font-size:30px;min-width:84px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips button{height:36px;min-width:52px;border-radius:12px;border:1px solid var(--line);background:var(--bar2);font-family:var(--f-display);font-size:14px;color:var(--muted)}
+.chips button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid var(--line);font-size:14px}
+.toggle input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
 </style>
 
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Arena del Prado</h1>
-      <p class="sub">Elige personaje y equipo en el panel, toca el mapa para colocarlo y observa el combate.</p>
-    </div>
-    <div class="kbd"><b>Espacio</b> pausa · <b>R</b> reiniciar · <b>1–6</b> velocidad · rueda o pellizco: zoom</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">Arena del Prado</div>
+    <div class="teams" id="teams"></div>
+    <button class="iconbtn" id="menuBtn" aria-label="Registro, personajes y ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
+  <div class="status"><span class="hint" id="hint" hidden></span><span class="slowtag" id="slowTag" hidden></span></div>
 
-  <!-- panel de personajes, fuera del mapa -->
-  <div class="toppanel" id="toppanel">
-    <div class="cards" id="cards"></div>
-    <div class="tools">
+  <main class="stage" id="stage"><canvas id="cv"></canvas></main>
+
+  <section class="dock" aria-label="Personajes">
+    <div class="dockhead">
       <div class="seg" id="teamSeg">
         <button data-team="A" class="on">Azul</button>
         <button data-team="B">Rojo</button>
       </div>
-      <div class="toolrow">
-        <button class="tbtn on" id="moveBtn" title="Sin selección: arrastra para mover el mapa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 1v14M1 8h14M8 1L6 3M8 1l2 2M8 15l-2-2M8 15l2-2M1 8l2-2M1 8l2 2M15 8l-2-2M15 8l-2 2"/></svg>Mover</button>
-        <button class="tbtn" id="eraseBtn" title="Quitar personajes del mapa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13"/></svg>Quitar</button>
-        <button class="tbtn" id="clearBtn" title="Vaciar el mapa">Vaciar</button>
+      <div class="tools">
+        <button class="tbtn on" id="moveBtn" aria-label="Mover el mapa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 1v14M1 8h14M8 1L6 3M8 1l2 2M8 15l-2-2M8 15l2-2M1 8l2-2M1 8l2 2M15 8l-2-2M15 8l-2 2"/></svg>Mover</button>
+        <button class="tbtn" id="eraseBtn" aria-label="Quitar personajes"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13"/></svg>Quitar</button>
+        <button class="tbtn" id="clearBtn" aria-label="Vaciar el mapa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>Vaciar</button>
       </div>
     </div>
-  </div>
-  <div class="statusrow"><div class="teams" id="teams"></div><div class="hint" id="hint" hidden></div><div class="slowtag" id="slowTag" hidden></div></div>
-  <div class="stage" id="stage">
-    <canvas id="cv"></canvas>
-    <div class="hud">
-    </div>
-  </div>
-  <div class="bottom">
-    <div class="speedpill" id="speedChips" aria-label="Velocidad de simulación"></div>
-    <div class="radarbox">
-      <canvas id="radar" width="240" height="240" aria-label="Radar: toca un avión para seguirlo con la cámara"></canvas>
-      <div class="radarinfo"><b>Radar</b><span id="radarRange">1 km</span><small>Toca un avión para seguirlo</small></div>
-    </div>
-    <div class="round">
-      <button class="rbtn small on" id="followBtn" title="Cámara sigue el combate" aria-label="Seguir combate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
-      <button class="rbtn small" id="restartBtn" title="Reiniciar (R)" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3v5h5"/></svg></button>
-      <button class="rbtn big" id="pauseBtn" title="Pausa (Espacio)" aria-label="Pausar"><svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
-    </div>
-  </div>
+    <div class="cards" id="cards"></div>
+  </section>
 
-  <div class="board">
-    <div class="col">
-      <section class="panel">
-        <h2>Registro de personajes</h2>
-        <div class="tablewrap"><table id="roster"></table></div>
-        <h2>Armamento</h2>
-        <div class="tablewrap"><table id="arms"></table></div>
-        <p class="note">Energía en megatones de TNT (1 Mt = 4.184 × 10¹⁵ J). Escala de referencia: el humano mide 1.80 m y todos los personajes se dibujan a su altura real respecto a él.</p>
-      </section>
-      <section class="panel">
-        <h2>Velocidad de simulación</h2>
-        <div class="speedrow">
-          <div class="speedval" id="speedVal">×1.00</div>
-          <input type="range" id="speedRange" min="0.05" max="10" step="0.05" value="1" aria-label="Velocidad de simulación">
-        </div>
-        <label class="check"><input type="checkbox" id="autoSlow" checked> Cámara lenta automática cuando un avión o misil está a la vista</label>
-        <label class="check"><input type="checkbox" id="autoRematch"> Revancha automática al terminar</label>
-        <p class="note">Escala todo: caminata, ataques, balas, retroceso y efectos.</p>
-      </section>
+  <nav class="controls" aria-label="Controles">
+    <div class="stepper" aria-label="Velocidad de simulación">
+      <button id="spdDown" aria-label="Más lento">−</button>
+      <output id="spdLabel">×1</output>
+      <button id="spdUp" aria-label="Más rápido">+</button>
     </div>
-    <section class="panel">
-      <h2>Registro de combate</h2>
-      <ul class="log" id="log"></ul>
-    </section>
+    <div class="radarbox">
+      <canvas id="radar" width="200" height="200" aria-label="Radar: toca un avión para seguirlo"></canvas>
+      <span id="radarRange"></span>
+    </div>
+    <button class="rbtn on" id="followBtn" aria-label="Cámara sigue el combate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <button class="rbtn" id="restartBtn" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3v5h5"/></svg></button>
+    <button class="rbtn big" id="pauseBtn" aria-label="Pausar"><svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet-panel" role="dialog" aria-label="Registro, personajes y ajustes">
+    <div class="grab"></div>
+    <div class="tabs" id="tabs">
+      <button data-tab="log" class="on">Registro</button>
+      <button data-tab="chars">Personajes</button>
+      <button data-tab="settings">Ajustes</button>
+      <button class="x" id="sheetX" aria-label="Cerrar"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+    <div class="pane" data-pane="log"><ul class="log" id="log"></ul></div>
+    <div class="pane" data-pane="chars" hidden>
+      <div id="roster"></div>
+      <p class="note">Vida y daño en megatones de TNT (1 Mt = 4.184 × 10¹⁵ J). Referencia de escala: el humano mide 1.80 m y todos se dibujan a su altura real.</p>
+    </div>
+    <div class="pane" data-pane="settings" hidden>
+      <div class="setrow"><div class="speedval" id="speedVal">×1.00</div>
+        <input type="range" id="speedRange" min="0.05" max="10" step="0.05" value="1" aria-label="Velocidad de simulación"></div>
+      <div class="chips" id="speedChips"></div>
+      <label class="toggle">Cámara lenta automática cuando pasa un avión o un misil <input type="checkbox" id="autoSlow" checked></label>
+      <label class="toggle">Revancha automática al terminar <input type="checkbox" id="autoRematch"></label>
+      <p class="note">La velocidad escala todo: caminata, ataques, balas, retroceso y efectos. Arrastra el mapa para moverlo y pellizca para acercar o alejar.</p>
+    </div>
   </div>
 </div>
 
@@ -1932,8 +1934,20 @@ PRESETS.forEach((v, i) => {
 });
 const range = document.getElementById('speedRange');
 range.oninput = () => setSpeed(parseFloat(range.value));
+document.getElementById('spdDown').onclick = () => { const v = [...PRESETS].reverse().find(p => p < SIM.timeScale - 1e-6); setSpeed(v ?? PRESETS[0]); };
+document.getElementById('spdUp').onclick = () => { const v = PRESETS.find(p => p > SIM.timeScale + 1e-6); setSpeed(v ?? PRESETS[PRESETS.length - 1]); };
+const sheet = document.getElementById('sheet');
+function openSheet(tab) { if (tab) showTab(tab); sheet.hidden = false; }
+function showTab(tab) {
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== tab);
+}
+document.getElementById('menuBtn').onclick = () => openSheet();
+document.getElementById('sheetX').onclick = document.getElementById('sheetBackdrop').onclick = () => { sheet.hidden = true; };
+document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 function setSpeed(v) {
   SIM.timeScale = clamp(v, 0.05, 10); range.value = SIM.timeScale;
+  document.getElementById('spdLabel').textContent = '×' + +SIM.timeScale.toFixed(2);
   document.getElementById('speedVal').textContent = '×' + SIM.timeScale.toFixed(2);
   chipBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.v) - SIM.timeScale) < 1e-6));
 }
@@ -1964,24 +1978,22 @@ function weaponsOf(d) {
 }
 function renderRoster() {
   const TG = t => t.map(x => x === 'air' ? 'aire' : 'tierra').join(' y ');
-  const rows = Object.values(SPECIES).map(d => {
+  const box = document.getElementById('roster');
+  box.innerHTML = Object.entries(SPECIES).map(([k, d]) => {
     const ws = weaponsOf(d), main = ws[0];
     const tg = [...new Set(ws.flatMap(w => w.targets))];
     const hits = Math.ceil(d.hp / main.damage - 1e-9);
     const sp = d.combatSpeed ? `${d.speed} m/s<small>combate ${d.combatSpeed} m/s</small>`
       : d.chase ? `${d.speed} m/s<small>persecución ${d.chase} m/s</small>` : `${d.speed} m/s`;
-    return `<tr><td>${d.name}</td><td>${d.domain === 'air' ? 'Aéreo' : 'Terrestre'}</td><td>${d.height.toFixed(2)} m</td>
-      <td>${fmt(d.hp)} Mt<small>${fmtJ(d.hp)}</small></td>
-      <td>${fmt(main.damage)} Mt<small>${fmtJ(main.damage)}</small></td>
-      <td>${sp}</td><td>${d.attackSpeed} m/s</td><td>${RANGE_TXT(Math.max(...ws.map(w => w.reachV || 0)))}</td>
-      <td>${TG(tg)}</td><td>${hits.toLocaleString('es')}</td></tr>`;
+    return `<article class="pcard"><header><canvas data-portrait="${k}"></canvas><div><h3>${d.name}</h3><small>${d.domain === 'air' ? 'Aéreo' : 'Terrestre'} · ${d.height.toFixed(2)} m</small></div></header>
+      <dl><dt>Vida</dt><dd>${fmt(d.hp)} Mt<small>${fmtJ(d.hp)}</small></dd>
+      <dt>Daño principal</dt><dd>${fmt(main.damage)} Mt<small>${fmtJ(main.damage)}</small></dd>
+      <dt>Velocidad</dt><dd>${sp}</dd><dt>Ataque</dt><dd>${d.attackSpeed} m/s</dd>
+      <dt>Alcance máx.</dt><dd>${RANGE_TXT(Math.max(...ws.map(w => w.reachV || 0)))}</dd>
+      <dt>Ataca a</dt><dd>${TG(tg)}</dd><dt>Impactos de su igual</dt><dd>${hits.toLocaleString('es')}</dd></dl>
+      <ul class="weps">${ws.map(w => `<li><b>${w.name}</b><span>${fmt(w.damage)} Mt · ${RANGE_TXT(w.reachV)}${w.ammo ? ` · ${w.ammo.toLocaleString('es')} tiros` : ''} · ${TG(w.targets)}</span></li>`).join('')}</ul></article>`;
   }).join('');
-  document.getElementById('roster').innerHTML =
-    `<thead><tr><th>Personaje</th><th>Tipo</th><th>Altura</th><th>Vida</th><th>Daño principal</th><th>Velocidad</th><th>Ataque</th><th>Alcance máx.</th><th>Ataca a</th><th>Impactos de su igual</th></tr></thead><tbody>${rows}</tbody>`;
-  const arms = Object.values(SPECIES).flatMap(d => weaponsOf(d).map(w =>
-    `<tr><td>${d.name}</td><td>${w.name}</td><td>${fmt(w.damage)} Mt<small>${fmtJ(w.damage)}</small></td><td>${RANGE_TXT(w.reachV)}</td><td>${w.ammo ? w.ammo.toLocaleString('es') : '—'}</td><td>${TG(w.targets)}</td></tr>`)).join('');
-  document.getElementById('arms').innerHTML =
-    `<thead><tr><th>Personaje</th><th>Arma</th><th>Daño</th><th>Alcance</th><th>Munición</th><th>Ataca a</th></tr></thead><tbody>${arms}</tbody>`;
+  box.querySelectorAll('canvas[data-portrait]').forEach(c => { const p = portrait(c.dataset.portrait); p.className = 'pimg'; c.replaceWith(p); });
 }
 
 function updateTeams() {
@@ -2082,7 +2094,7 @@ function frame(now) {
   drawRadar();
   const st = document.getElementById('slowTag'), slow = SIM.auto < 0.9;
   st.hidden = !slow;
-  if (slow) { const t = `Cámara lenta automática ×${(SIM.timeScale * SIM.auto).toFixed(2)}`; if (st.textContent !== t) st.textContent = t; }
+  if (slow) { const t = `Cámara lenta ×${(SIM.timeScale * SIM.auto).toFixed(2)}`; if (st.textContent !== t) st.textContent = t; }
   if (CW > 0) render(SIM.paused ? 0 : rdt);
   requestAnimationFrame(frame);
 }
