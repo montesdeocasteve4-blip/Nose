@@ -206,6 +206,20 @@ const SPECIES = {
     ai: { keep: 0.7, tooClose: 0.35, cooldown: [0.12, 0.5] },
     draw: drawHuman,
   },
+  /* Peak: boxeador de élite en su mejor momento (peso pesado alto). Un campeón en su prime pega con ~3× la energía
+     de un golpe medio (≈420 J, el puño de un pesado va a 10-12 m/s con ~4 kg detrás), encaja ~4× más que una persona
+     sin entrenar, esprinta a ~8 m/s y su jab llega en unos 90 ms. Solo boxea: no patea. */
+  peak: {
+    name: 'Peak', height: 1.95, radius: 0.32, stride: 2.2,
+    hp: 0.0000000000012,                  // ≈ 5 020 J: cae con 12 golpes de otro Peak
+    speed: 8, attackSpeed: 6,
+    attacks: {
+      punch: { name: 'Golpe de boxeo', damage: 0.0000000000001, reach: 0.9, windupDist: 0.22, strikeDist: 0.55, recoverDist: 0.4, lunge: 0.2,
+        knock: 3.0, stun: 0.28, min: 0, max: 1.05, weight: 1, anim: 'punch' },
+    },
+    ai: { keep: 0.85, tooClose: 0.45, cooldown: [0.04, 0.25] },
+    draw: drawBoxer,
+  },
   soldier: {
     name: 'Soldado', height: 1.80, radius: 0.32, stride: 2.0, kbScale: 0.25,   // chaleco y equipo: retrocede mucho menos
     hp: 0.0000000000015,                 // ≈ 6 276 J con chaleco antibalas: cae con 4 disparos
@@ -1320,6 +1334,45 @@ function drawHuman(c, f) {
   if (isPunch && ext > 0.6) {   // estela del puño
     c.strokeStyle = `rgba(255,255,255,${(ext - 0.6) * 2})`; c.lineWidth = 0.04;
     c.beginPath(); c.moveTo(0.18, -0.51); c.lineTo(0.4, -0.51); c.stroke();
+  }
+}
+
+function drawBoxer(c, f) {
+  const lw = 0.03, ext = attackExt(f), a = f.attack;
+  const skin = f.variant % 2 ? '#8a5a3a' : '#d9a273', hair = '#16110c', glove = f.team.color;
+  const sway = Math.sin(SIM.time * 6 + f.id) * 0.012 * (1 - f.moving);                     // juego de pies en guardia
+  const bob = Math.abs(Math.sin(f.walk)) * 0.03 * f.moving + sway + Math.sin(SIM.time * 3 + f.id) * 0.006;
+  c.translate(0, -bob);
+  const isPunch = a && a.A && a.A.anim === 'punch', cross = isPunch && a.alt, jab = isPunch && !a.alt, e = Math.max(0, ext);
+  const gl = (x, y, dark) => {
+    circ(c, x, y, 0.085, dark ? shade(glove, 0.75) : glove, lw);
+    c.fillStyle = '#f4f4f4'; c.fillRect(x - 0.1, y - 0.03, 0.045, 0.06);       // muñequera
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x + 0.02, y - 0.03, 0.03, 0, 7); c.fill();
+  };
+  // brazo trasero (cruzado)
+  const bx = cross ? lerp(0.1, 0.5, e) : 0.1, by = cross ? -0.6 : -0.66;
+  limbLine(c, -0.06, -0.56, bx, by, 0.085, shade(skin, 0.85));
+  gl(bx, by, true);
+  // piernas con botas de boxeo
+  legs(c, f, skin, '#f4f4f4');
+  // torso
+  rr(c, -0.15, -0.64, 0.3, 0.33, 0.07, skin, lw);
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0.0, -0.58, 0.012, 0.22); c.fillRect(0.02, -0.5, 0.09, 0.012); c.fillRect(0.02, -0.43, 0.09, 0.012);
+  // short con elástico del equipo
+  rr(c, -0.17, -0.38, 0.34, 0.17, 0.04, glove, lw);
+  c.fillStyle = '#f4f4f4'; c.fillRect(-0.17, -0.38, 0.34, 0.04);
+  // cabeza
+  circ(c, 0.02, -0.83, 0.2, skin, lw);
+  c.beginPath(); c.arc(0.0, -0.87, 0.2, Math.PI * 0.97, Math.PI * 2.02); c.fillStyle = hair; c.fill();
+  circ(c, 0.11, -0.81, 0.025, OUT);
+  c.strokeStyle = OUT; c.lineWidth = 0.02; c.beginPath(); c.moveTo(0.07, -0.86); c.lineTo(0.15, -0.85); c.stroke();   // ceja fruncida
+  // brazo delantero (jab) y guardia
+  const fx = jab ? lerp(0.18, 0.52, e) : 0.19, fy = jab ? -0.62 : -0.72;
+  limbLine(c, 0.04, -0.57, fx, fy, 0.085, skin);
+  gl(fx, fy, false);
+  if (isPunch && ext > 0.6) {
+    c.strokeStyle = `rgba(255,255,255,${(ext - 0.6) * 2})`; c.lineWidth = 0.045;
+    c.beginPath(); c.moveTo(0.22, -0.62); c.lineTo(0.5, -0.62); c.stroke();
   }
 }
 

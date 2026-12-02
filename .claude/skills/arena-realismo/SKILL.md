@@ -19,9 +19,12 @@ El juego parte de **datos reales** y todo lo demás se deduce de ahí. Si un nú
 
 Solo 5 datos por personaje. El detalle (armas, munición, recarga, etc.) está en `SPECIES`. Si cambias un valor del juego, actualiza esta tabla.
 
+**NUNCA DE LOS NUNCAS leas la tabla completa.** Lee como máximo **3 filas**, las más cercanas al personaje que vas a crear o ajustar, y úsalas solo como referencia. Los dioses (Ares) nunca cuentan como referencia: se calculan aparte desde sus hazañas.
+
 | Personaje | Altura | Vida (Mt) | Daño por impacto (Mt) | Velocidad | Alcance |
 |---|---|---|---|---|---|
 | Humano | 1.80 m | 0.0000000000003 | 0.00000000000003 | 7 m/s (ataque 4) | 0.75 a 1 m |
+| Peak (boxeador de élite) | 1.95 m | 0.0000000000012 | 0.0000000000001 | 8 m/s (ataque 6) | 0.9 m |
 | Soldado | 1.80 m | 0.0000000000015 | 0.00000000000048 | 6 m/s (ataque 4.5) | 60 m |
 | Ares | 2.10 m | 0.00000001 (se regenera) | 0.0000000002 | 7 m/s, persecución 12, ataque 20 | 2.3 m (lanza arrojada: 1.5 km) |
 | Tanque | 3.20 m | 0.0000008 | 0.0000000025 | 20 m/s (combate 12) | 3 km |
