@@ -280,7 +280,7 @@ const SPECIES = {
     name: 'F-22', domain: 'air', heavy: true, height: 5.08, length: 18.9, span: 13.6, radius: 7, stride: 1,
     // Vida ≈ 63 MJ: un AIM-120 (ojiva de 22 kg ≈ 92 MJ) o dos AIM-9X (9.4 kg ≈ 39 MJ) derriban un caza, como en la realidad.
     hp: 0.000000015, speed: 670, attackSpeed: 670,
-    altitude: 300, gLimit: 9, cornerSpeed: 190, runSpeed: 220, maxTurn: 0.55, accel: 15, decel: 40, rearm: 45,
+    altitude: 300, gLimit: 9, cornerSpeed: 190, runSpeed: 220, maxTurn: 0.55, accel: 15, decel: 40, rearm: 15,   // s en tierra (acelerado: un rearme real dura ~30 min)
     weapons: {
       aim120: { name: 'AIM-120 AMRAAM', damage: 0.000000022, ammo: 6, range: 160000, minRange: 400, speed: 1370, pk: 0.6, cooldown: 3, targets: ['air'] },
       aim9: { name: 'AIM-9X Sidewinder', damage: 0.0000000094, ammo: 2, range: 35000, minRange: 300, cone: 0.6, speed: 900, pk: 0.8, cooldown: 2, targets: ['air'] },
@@ -835,7 +835,7 @@ function rearmStep(f, dt) {
   const moveStraight = () => { f.vx = Math.cos(f.heading) * f.v; f.vy = Math.sin(f.heading) * f.v; f.x += f.vx * dt; f.y += f.vy * dt; f.bank *= 0.95; };
   if (f.rstate === 'inbound') {
     const wps = [{ x: B.x0 - 1500, y: B.y }, { x: B.x0 - 500, y: B.y }], w = wps[f.wp];   // entrada larga: 1 km en recta para alinearse
-    flyJet(f, Math.atan2(w.y - f.y, w.x - f.x), dt, 110);   // aproximación lenta: radio de giro ~200 m
+    flyJet(f, Math.atan2(w.y - f.y, w.x - f.x), dt, f.wp ? 110 : 220);   // viaje rápido y aproximación lenta (radio de giro ~200 m)
     if (Math.hypot(w.x - f.x, w.y - f.y) < (f.wp ? 130 : 220)) {
       if (f.wp === 0) f.wp = 1;
       else if (Math.abs(angDiff(0, f.heading)) < 0.5) { f.rstate = 'final'; addLog(f, `${D.name} aterriza en la base aérea`, ''); }
