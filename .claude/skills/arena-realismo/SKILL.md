@@ -56,6 +56,10 @@ Su fuerza se deduce de lo que el texto cuenta, no de números inflados. Ares, po
 4. Si lo que pide el usuario **no cuadra con lo real**, díselo **antes de editar**, con el motivo y 2 o 3 opciones. Si insiste, hazlo y deja anotado que es una decisión suya.
 5. Comprueba que el juego compila y que una simulación corta funciona. Luego publica en el mismo enlace del artifact y sube los cambios a la rama de desarrollo.
 
+## Ahorro de tokens
+
+Para retomar el proyecto lee primero `arena-prado/NOTAS.md`: tiene el mapa del código (qué buscar con `grep`) y las reglas ya decididas. **No leas `index.html` entero** (≈2,600 líneas): busca la función, lee solo ese trozo, edita con un script con `assert` o con `edits` de Artifact, prueba con una simulación corta y responde en pocas líneas.
+
 ## Estilo de trabajo con el usuario
 
 - Responde en español, sin repetir frases y sin preguntas personales.
