@@ -28,7 +28,7 @@ Solo 5 datos por personaje. El detalle (armas, munición, recarga, etc.) está e
 | Soldado | 1.80 m | 0.0000000000015 | 0.00000000000048 | 6 m/s (ataque 4.5) | 60 m |
 | Ares | 2.10 m | 0.00000001 (se regenera) | 0.0000000002 | 7 m/s, persecución 12, ataque 20 | 2.3 m (lanza arrojada: 1.5 km) |
 | Tanque | 3.20 m | 0.0000008 | 0.0000000025 | 20 m/s (combate 12) | 3 km |
-| F-22 | 5.08 m | 0.00005 | 0.00000008 | 670 m/s | 160 km |
+| F-22 | 5.08 m | 0.00000015 | 0.00000008 | 670 m/s | 160 km |
 
 ## Coherencia: lo que debe cumplirse siempre
 

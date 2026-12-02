@@ -278,13 +278,14 @@ const SPECIES = {
      Vuela a 670 m/s y gira como máximo a 9 g, así que entre pasadas da una vuelta de varios kilómetros. */
   f22: {
     name: 'F-22', domain: 'air', heavy: true, height: 5.08, length: 18.9, span: 13.6, radius: 7, stride: 1,
-    hp: 0.00005, speed: 670, attackSpeed: 670,
+    // Vida: ≈ 630 MJ (antes 209 GJ). Un caza real cae con 1 o 2 impactos de misil aire-aire, no con 625: 2 AIM-120 (8e-8 Mt cada uno) lo derriban.
+    hp: 0.00000015, speed: 670, attackSpeed: 670,
     altitude: 300, gLimit: 9, cornerSpeed: 190, runSpeed: 220, maxTurn: 0.55, accel: 15, decel: 40, rearm: 45,
     weapons: {
       aim120: { name: 'AIM-120 AMRAAM', damage: 0.00000008, ammo: 2, range: 160000, minRange: 400, speed: 1370, pk: 0.6, cooldown: 3, targets: ['air'] },
       aim9: { name: 'AIM-9X Sidewinder', damage: 0.00000008, ammo: 2, range: 35000, minRange: 300, cone: 0.6, speed: 900, pk: 0.8, cooldown: 2, targets: ['air'] },
       jdam: { name: 'GBU-32 JDAM', damage: 0.00000008, ammo: 2, range: 900, cep: 5, splash: 30, full: 6, knock: 14, stun: 0.6, targets: ['ground'] },
-      gun: { name: 'Cañón M61A2 20 mm', damage: 0.000000000012, ammo: 480, burst: 100, range: 1200, cone: 0.08, knock: 1.5, stun: 0.2, targets: ['air', 'ground'] },
+      gun: { name: 'Cañón M61A2 20 mm', damage: 0.000000000012, airDmg: 0.000000005, ammo: 480, burst: 100, range: 1200, cone: 0.08, knock: 1.5, stun: 0.2, targets: ['air', 'ground'] },
     },
     think: thinkJet, draw: drawJetShape, portrait: jetPortrait,
   },
@@ -667,11 +668,12 @@ function tryMelee(f, a) {
 
 function applyHit(f, o, A, pt, kind) {
   if (!active(o)) return;
-  o.hp -= A.damage; o.lastHit = SIM.time;
+  const dmg = (o.def.domain === 'air' && A.airDmg) ? A.airDmg : A.damage;   // el cañón rompe un fuselaje mucho más que un blindado
+  o.hp -= dmg; o.lastHit = SIM.time;
   if (o.hp <= o.def.hp * 1e-9) o.hp = 0;
   f.hits++;
   // aguante: un impacto insignificante frente a su vida no lo hace retroceder
-  const ratio = A.damage / o.def.hp, felt = ratio >= 0.02, flinch = felt && !o.def.heavy;
+  const ratio = dmg / o.def.hp, felt = ratio >= 0.02, flinch = felt && !o.def.heavy;
   const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy) || 1;
   const air = o.def.domain === 'air';
   if (flinch) { o.stun = A.stun; if (!o.def.ranged) o.attack = null; const kb = o.def.kbScale ?? 1; o.kbx = dx / d * A.knock * kb; o.kby = dy / d * A.knock * 0.6 * kb; }
@@ -681,9 +683,9 @@ function applyHit(f, o, A, pt, kind) {
     ? { kind: 'spark', air, x: pt.x, y: pt.y, sortY: o.y + 0.01, t: 0, life: 0.35, big, blood: kind === 'shot' && !o.def.heavy,
         parts: Array.from({ length: big ? 12 : 8 }, () => ({ a: rand(0, Math.PI * 2), v: rand(1.5, 4), r: rand(0.02, 0.05) })) }
     : { kind: 'clink', air, x: pt.x, y: pt.y, sortY: o.y + 0.01, t: 0, life: 0.25 });
-  effects.push({ kind: 'num', air, x: pt.x, y: pt.y - 0.2, sortY: o.y + 0.02, t: 0, life: 0.9, text: `−${fmtSci(A.damage)}`, small: !felt });
+  effects.push({ kind: 'num', air, x: pt.x, y: pt.y - 0.2, sortY: o.y + 0.02, t: 0, life: 0.9, text: `−${fmtSci(dmg)}`, small: !felt });
   if (felt) shake = Math.max(shake, Math.min(10, (A.knock || 1) * 1.2));
-  addLog(f, `${A.name} a ${o.def.name} (${o.team.name})`, `−${fmt(A.damage)} Mt`);
+  addLog(f, `${A.name} a ${o.def.name} (${o.team.name})`, `−${fmt(dmg)} Mt`);
   if (o.hp <= 0) {
     o.ko = true; o.koT = 0; o.stun = 0; o.attack = null; o.burst = null; o.gun = null;
     if (!o.def.heavy) {
@@ -1991,7 +1993,7 @@ function renderRoster() {
       <dt>Velocidad</dt><dd>${sp}</dd><dt>Ataque</dt><dd>${d.attackSpeed} m/s</dd>
       <dt>Alcance máx.</dt><dd>${RANGE_TXT(Math.max(...ws.map(w => w.reachV || 0)))}</dd>
       <dt>Ataca a</dt><dd>${TG(tg)}</dd><dt>Impactos de su igual</dt><dd>${hits.toLocaleString('es')}</dd></dl>
-      <ul class="weps">${ws.map(w => `<li><b>${w.name}</b><span>${fmt(w.damage)} Mt · ${RANGE_TXT(w.reachV)}${w.ammo ? ` · ${w.ammo.toLocaleString('es')} tiros` : ''} · ${TG(w.targets)}</span></li>`).join('')}</ul></article>`;
+      <ul class="weps">${ws.map(w => `<li><b>${w.name}</b><span>${fmt(w.damage)} Mt${w.airDmg ? ` (a aviones ${fmt(w.airDmg)})` : ''} · ${RANGE_TXT(w.reachV)}${w.ammo ? ` · ${w.ammo.toLocaleString('es')} tiros` : ''} · ${TG(w.targets)}</span></li>`).join('')}</ul></article>`;
   }).join('');
   box.querySelectorAll('canvas[data-portrait]').forEach(c => { const p = portrait(c.dataset.portrait); p.className = 'pimg'; c.replaceWith(p); });
 }
