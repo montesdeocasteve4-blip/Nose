@@ -1,0 +1,44 @@
+---
+name: arena-realismo
+description: Criterio de coherencia para los personajes de Arena del Prado (arena-prado/index.html). Úsala siempre que se añada, cambie o ajuste un personaje, arma, vida, daño o velocidad, para que todo salga de datos reales y los resultados tengan sentido.
+---
+
+# Arena del Prado: criterio de realismo
+
+Esta skill no guarda stats. Los valores viven en `SPECIES` dentro de `arena-prado/index.html`. Aquí queda **el razonamiento** que debe seguir cualquier número nuevo.
+
+## Principio
+
+El juego parte de **datos reales** y todo lo demás se deduce de ahí. Si un número nuevo no se puede explicar desde algo real (o desde las hazañas de un mito), no se pone.
+
+- Unidades reales: metros, segundos, m/s.
+- Vida y daño son **energía en megatones de TNT** (1 Mt = 4.184 × 10¹⁵ J). Así cualquier personaje se compara con cualquier otro.
+- La referencia de escala es el **humano de 1.80 m**. Los demás se dibujan a su altura real respecto a él.
+
+## Coherencia: lo que debe cumplirse siempre
+
+- **Quién puede dañar a quién.** Un humano a puñetazos no derriba un tanque, y una bala de fusil no derriba un avión. Si el daño de un ataque es ridículo frente a la vida del objetivo, el resultado ya es "no le hace nada" y el juego lo muestra así (sin retroceso, solo un destello). No se arregla subiendo el daño: se acepta.
+- **Cuántos golpes caben.** Antes de dar por buenos unos números, calcula cuántos impactos necesita cada atacante para derribar a cada objetivo y comprueba que se parece a la realidad (una persona cae con pocos disparos, un blindado con uno o dos proyectiles pesados, un avión con un misil).
+- **Proporciones entre armas.** Una ametralladora pesada, un cañón de tanque, una bomba guiada y un misil se ordenan por energía igual que en la vida real. Ninguna arma pequeña supera a una grande.
+- **Velocidad y alcance salen de la máquina real.** Un jet no frena a una velocidad que un jet no puede tener, un tanque no corre como una persona, y un fusil no alcanza lo que alcanza un cañón.
+- **Aire y tierra se separan.** Cada arma declara a quién puede alcanzar (`targets`: tierra, aire o ambos). Lo que no vuela no puede dañar lo que vuela, salvo armas hechas para eso.
+- **Munición y recarga reales.** El cargador, la cadencia y el tiempo de recarga o rearme se basan en el arma real (con un rearme acelerado si hace falta para poder verlo, y se dice).
+- **Peso y retroceso.** Lo pesado (tanques, aviones) no retrocede por impactos pequeños, y el equipo (chaleco, casco) reduce el empuje.
+
+## Personajes míticos
+
+Su fuerza se deduce de lo que el texto cuenta, no de números inflados. Ares, por ejemplo, es herido por mortales (Diomedes), se cura despacio y cae derribado por una piedra: eso da un golpe de orden de un megajulio y una vida de decenas de megajulios con regeneración, no megatones. Se toma de las hazañas y se explica.
+
+## Al añadir o cambiar un personaje
+
+1. Parte de la referencia real (ficha técnica del arma o vehículo, o el texto del mito).
+2. Escribe en un comentario junto a los números **de dónde sale cada uno** y su equivalente en julios.
+3. Calcula la tabla de "impactos para derribar" contra los demás personajes y revisa que no haya resultados absurdos.
+4. Si lo que pide el usuario **no cuadra con lo real**, díselo **antes de editar**, con el motivo y 2 o 3 opciones. Si insiste, hazlo y deja anotado que es una decisión suya.
+5. Comprueba que el juego compila y que una simulación corta funciona. Luego publica en el mismo enlace del artifact y sube los cambios a la rama de desarrollo.
+
+## Estilo de trabajo con el usuario
+
+- Responde en español, sin repetir frases y sin preguntas personales.
+- Respuestas cortas: qué cambió y qué números importan.
+- En el juego, los mensajes repetidos se agrupan con ×N y no hay cartel de victoria.
