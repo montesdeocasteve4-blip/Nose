@@ -269,7 +269,7 @@ const SPECIES = {
         accuracy: d => d <= 2000 ? 0.92 : lerp(0.92, 0.65, Math.min(1, (d - 2000) / 1000)) },
       mg: { name: 'Ametralladora M2 .50', damage: 0.0000000000043, range: 1800, burst: 8, interval: [1.2, 1.8], ammo: 900,
         speed: 890, knock: 1, stun: 0.15, targets: ['ground', 'air'],
-        hitChance: (o, d) => o.def.slow ? clamp(0.3 - d * 0.0002, 0.04, 0.3) : o.def.domain === 'air' ? 0.02 : clamp(0.4 - d * 0.0002, 0.05, 0.4) },
+        hitChance: (o, d) => o.def.slow && dom(o) === 'air' ? clamp(0.3 - d * 0.0002, 0.04, 0.3) : dom(o) === 'air' ? 0.02 : clamp(0.4 - d * 0.0002, 0.05, 0.4) },
     },
     ai: { minKeep: 25, maxKeep: 70 },
     think: thinkTank, draw: drawTank, portrait: tankPortrait,
@@ -330,14 +330,14 @@ const TEAMS = {
 };
 
 const MAP = { W: 8000, H: 5000 };                                     // campo completo (m): 8 × 5 km
-const AREN = { W: 140, H: 90, x: MAP.W / 2 - 70, y: MAP.H / 2 - 45 };   // arena amurallada en el centro
 const WALK = { x0: 12, y0: 12, x1: MAP.W - 12, y1: MAP.H - 12 };
 const SIM = { timeScale: 1, paused: false, time: 0, over: false, overT: 0 };
 const FIXED = 1 / 240;
 const VIS_ALT = 16;   // altura visual (m) a la que se dibujan los aviones sobre su sombra
 let craters = [];
 for (const d of Object.values(SPECIES)) d.domain = d.domain || 'ground';
-const active = o => !o.ko && !o.retired;
+const active = o => !o.ko && !o.gone && !o.crashed;             // un avión que vuelve a la base sigue siendo un blanco
+const dom = o => o.def.domain === 'air' && (o.alt || 0) > 8 ? 'air' : 'ground';   // un avión posado cuenta como blanco de tierra
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function visAlt(f) { return f.def.domain === 'air' ? (f.def.visAlt || VIS_ALT) * (f.alt || 0) / f.def.altitude : 0; }
 function aimPt(o) { return o.def.domain === 'air' ? { x: o.x, y: o.y - visAlt(o) } : { x: o.x, y: o.y - o.def.height * 0.5 }; }
@@ -438,8 +438,8 @@ function domainsOf(f) {
 function nearestEnemy(f, domains = domainsOf(f), maxD = Infinity) {
   let best = null, bd = maxD;
   for (const o of fighters) {
-    if (o === f || !active(o) || o.team === f.team || !domains.includes(o.def.domain)) continue;
-    const d = o.def.domain === 'air' || f.def.domain === 'air' ? dist3(f, o) : Math.hypot(o.x - f.x, o.y - f.y);
+    if (o === f || !active(o) || o.team === f.team || !domains.includes(dom(o))) continue;
+    const d = dom(o) === 'air' || f.def.domain === 'air' ? dist3(f, o) : Math.hypot(o.x - f.x, o.y - f.y);
     if (d < bd) { bd = d; best = o; }
   }
   return best;
@@ -673,7 +673,7 @@ function explode(x, y, W, from, skip) {
   craters.push({ x, y, r: Math.max(0.8, W.splash * 0.12) });
   shake = Math.max(shake, Math.min(14, W.splash * 0.5));
   for (const o of fighters) {
-    if (o === skip || !active(o) || o.team === from.team || o.def.domain === 'air') continue;
+    if (o === skip || !active(o) || o.team === from.team || dom(o) === 'air') continue;
     const d = Math.max(0, Math.hypot(o.x - x, o.y - y) - o.def.radius), full = W.full || 0;
     const k = d <= full ? 1 : 1 - (d - full) / (W.splash - full);
     if (k > 0) applyHit(from, o, { ...W, damage: W.damage * k, name: W.name + (k < 1 ? ' (onda expansiva)' : '') }, aimPt(o), 'blast');
@@ -705,7 +705,7 @@ function tryMelee(f, a) {
   const A = a.A, slack = (A.homing || A.dash) ? 0.4 : 0.15;
   let best = null, bd = 1e9;
   for (const o of fighters) {
-    if (o === f || o.ko || o.team === f.team || o.def.domain === 'air') continue;
+    if (o === f || o.ko || o.team === f.team || dom(o) === 'air') continue;
     const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy);
     const front = dx * f.face > -0.25 || Math.abs(dy) > Math.abs(dx);     // arriba o abajo también cuenta como frente
     if (d - o.def.radius <= A.reach + slack && front && d < bd) { bd = d; best = o; }
@@ -862,8 +862,8 @@ function updateAir(f, dt) {
 /* ---------- helicóptero de ataque ---------- */
 function heliTarget(f) {
   const W = f.def.weapons, A = f.ammoW;
-  const ground = fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground');
-  const air = fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'air');
+  const ground = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'ground');
+  const air = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'air');
   const dist = o => Math.hypot(o.x - f.x, o.y - f.y);
   if (A.stinger > 0 && air.length) { const a = air.reduce((m, o) => dist(o) < dist(m) ? o : m); if (dist(a) < 6500) return { t: a, w: 'stinger' }; }
   if (ground.length && (A.hellfire > 0 || A.rockets > 0 || A.gun > 0)) {
@@ -927,7 +927,7 @@ function thinkHeli(f, dt) {
   if (w === 'stinger') { if (f.cd.stinger <= 0 && d3 > W.stinger.minRange && d3 < W.stinger.range && aimErr < 0.5) { launchMissile(f, t, 'stinger'); f.cd.stinger = W.stinger.cooldown; } }
   else if (w === 'hellfire') { if (f.cd.hellfire <= 0 && d3 < W.hellfire.range && aimErr < 0.35) fireHellfire(f, t); }
   else if (w === 'rockets') { if (f.cd.rockets <= 0 && d3 < W.rockets.range && aimErr < 0.35) fireRockets(f, t); }
-  else if (w === 'gun') { if (!f.gun && d3 < W.gun.range && aimErr < W.gun.cone) f.gun = { target: t, group: fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground' && Math.hypot(o.x - t.x, o.y - t.y) < 20), left: Math.min(W.gun.burst, f.ammoW.gun), t: 0 }; }
+  else if (w === 'gun') { if (!f.gun && d3 < W.gun.range && aimErr < W.gun.cone) f.gun = { target: t, group: fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'ground' && Math.hypot(o.x - t.x, o.y - t.y) < 20), left: Math.min(W.gun.burst, f.ammoW.gun), t: 0 }; }
   // con blindados cerca, si ya no quedan Hellfire sigue con cohetes/cañón sobre otros blancos en el siguiente ciclo
 }
 
@@ -960,7 +960,7 @@ function fireRockets(f, t) {
 
 /* helipuerto: aterriza junto al hangar, rearma y vuelve a despegar */
 function heliRearm(f, dt) {
-  const D = f.def, px = BASE.x1 + 85, py = BASE.y - 36;
+  const D = f.def, B = BASES[f.team.key], px = B.pad.x, py = B.pad.y;
   const goto_ = (tx, ty, vmax) => {
     const d = Math.hypot(tx - f.x, ty - f.y), want = Math.atan2(ty - f.y, tx - f.x), e = angDiff(want, f.heading);
     f.heading += clamp(e, -0.5 * dt, 0.5 * dt);
@@ -978,7 +978,7 @@ function heliRearm(f, dt) {
 /* el piloto elige la carga según lo que hay en el mapa */
 function pickLoadout(f) {
   const L = f.def.loadouts, en = fighters.filter(o => !o.ko && o.team !== f.team);
-  const air = en.some(o => o.def.domain === 'air'), gnd = en.filter(o => o.def.domain === 'ground');
+  const air = en.some(o => dom(o) === 'air'), gnd = en.filter(o => dom(o) === 'ground');
   if (L.antiarmor) {   // helicóptero: Hellfire contra blindados, cohetes contra infantería
     const heavy = gnd.some(o => o.def.heavy), soft = gnd.some(o => !o.def.heavy);
     return heavy && !soft ? L.antiarmor : soft && !heavy ? L.infantry : L.mixed;
@@ -989,23 +989,31 @@ function pickLoadout(f) {
 }
 
 /* base aérea: aproximación por dos puntos alineados con la pista, aterrizaje, rearme y despegue */
-const BASE = { x0: MAP.W / 2 - 350, x1: MAP.W / 2 + 350, y: MAP.H - 130, w: 40 };
+/* cada bando tiene su base aérea: pista, plataforma, hangar y helipuerto. `sx` = inicio de pista (toma de contacto), `dir` = rumbo de la pista */
+function makeBase(team, sx0, dir, y) {
+  const len = 700, ex = sx0 + dir * len, x0 = Math.min(sx0, ex), x1 = Math.max(sx0, ex);
+  const ax = dir > 0 ? x0 : x1 - 300;
+  return { team, name: team === 'A' ? 'Base Azul' : 'Base Roja', color: TEAMS[team].color, dir, sx: sx0, ex, x0, x1, y, w: 40,
+    apron: { x: ax, y: y + 36, w: 300, h: 130 }, hangar: { x: ax + 24, y: y + 48, w: 150, h: 54 }, pad: { x: ax + 235, y: y + 100, r: 15 },
+    fence: { x: x0 - 140, y: y - 110, w: len + 280, h: 400 } };
+}
+const BASES = { A: makeBase('A', 1900, 1, 1400), B: makeBase('B', 6100, -1, 3600) };
 function rearmStep(f, dt) {
-  const D = f.def, B = BASE;
+  const D = f.def, B = BASES[f.team.key], d = B.dir, hd = d > 0 ? 0 : Math.PI;
   const moveStraight = () => { f.vx = Math.cos(f.heading) * f.v; f.vy = Math.sin(f.heading) * f.v; f.x += f.vx * dt; f.y += f.vy * dt; f.bank *= 0.95; };
   if (f.rstate === 'inbound') {
-    const wps = [{ x: B.x0 - 1500, y: B.y }, { x: B.x0 - 500, y: B.y }], w = wps[f.wp];   // entrada larga: 1 km en recta para alinearse
+    const wps = [{ x: B.sx - d * 1500, y: B.y }, { x: B.sx - d * 500, y: B.y }], w = wps[f.wp];   // entrada larga: 1 km en recta para alinearse
     flyJet(f, Math.atan2(w.y - f.y, w.x - f.x), dt, f.wp ? 110 : 220);   // viaje rápido y aproximación lenta (radio de giro ~200 m)
     if (Math.hypot(w.x - f.x, w.y - f.y) < (f.wp ? 130 : 220)) {
       if (f.wp === 0) f.wp = 1;
-      else if (Math.abs(angDiff(0, f.heading)) < 0.5) { f.rstate = 'final'; addLog(f, `${D.name} aterriza en la base aérea`, ''); }
+      else if (Math.abs(angDiff(hd, f.heading)) < 0.5) { f.rstate = 'final'; addLog(f, `${D.name} aterriza en ${B.name}`, ''); }
       else f.wp = 0;   // mal alineado: da otra vuelta
     }
   } else if (f.rstate === 'final') {
-    const tx = B.x0 + 40, d = Math.hypot(tx - f.x, B.y - f.y);
+    const tx = B.sx + d * 40, dd = Math.hypot(tx - f.x, B.y - f.y);
     flyJet(f, Math.atan2(B.y - f.y, tx - f.x), dt, 80);
-    f.alt = Math.min(f.alt, D.altitude * clamp(d / 900, 0, 1));
-    if (f.x >= tx - 5) { f.alt = 0; f.heading = 0; f.y = B.y; f.rstate = 'rollout'; }
+    f.alt = Math.min(f.alt, D.altitude * clamp(dd / 900, 0, 1));
+    if ((f.x - tx) * d >= -5) { f.alt = 0; f.heading = hd; f.y = B.y; f.rstate = 'rollout'; }
   } else if (f.rstate === 'rollout') {
     f.v = Math.max(0, f.v - 15 * dt); moveStraight();
     if (f.v <= 0) { f.rstate = 'rearm'; f.rearmT = D.rearm; }
@@ -1068,7 +1076,7 @@ function thinkJet(f, dt) {
     return;
   }
   let desired = t ? Math.atan2(t.y - f.y, t.x - f.x) : Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
-  let cruise = !t ? D.runSpeed : t.def.domain === 'air' ? D.speed : D.runSpeed;
+  let cruise = !t ? D.runSpeed : dom(t) === 'air' ? D.speed : D.runSpeed;
   const toC = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x), corner = D.cornerSpeed;
   const omega = Math.min(D.gLimit * 9.81 / corner, D.maxTurn), turnR = corner / omega;
 
@@ -1096,19 +1104,19 @@ function thinkJet(f, dt) {
   flyJet(f, desired, dt, cruise);
   if (!t) return;
   const d2 = Math.hypot(t.x - f.x, t.y - f.y), d3 = dist3(f, t), aimErr = Math.abs(angDiff(Math.atan2(t.y - f.y, t.x - f.x), f.heading));
-  if (t.def.domain === 'air') {
+  if (dom(t) === 'air') {
     if (f.ammoW.aim120 > 0 && f.cd.aim120 <= 0 && d3 > W.aim120.minRange && d3 < W.aim120.range && (!t.def.slow || f.ammoW.aim9 <= 0)) launchMissile(f, t, 'aim120');
     else if (f.ammoW.aim9 > 0 && f.cd.aim9 <= 0 && d3 > W.aim9.minRange && d3 < W.aim9.range && aimErr < W.aim9.cone) launchMissile(f, t, 'aim9');
     if (!f.gun && f.ammoW.gun > 0 && d3 < W.gun.range && aimErr < W.gun.cone) f.gun = { target: t, group: [t], left: Math.min(W.gun.burst, f.ammoW.gun), t: 0 };
     return;
   }
-  const groupOf = (c, r) => fighters.filter(o => active(o) && o.team !== f.team && o.def.domain === 'ground' && Math.hypot(o.x - c.x, o.y - c.y) < r);
+  const groupOf = (c, r) => fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'ground' && Math.hypot(o.x - c.x, o.y - c.y) < r);
   // bombas: en una misma pasada reparte las que lleva entre los grupos que tenga por delante (JDAM a blindados, SDB a infantería)
   if ((f.ammoW.jdam > 0 || f.ammoW.sdb > 0) && f.cd.jdam <= 0) {
     if (f.passT === undefined || SIM.time - f.passT > 3) f.bombed = [];
     let best = null, bs = 0, bkey = null;
     for (const o of fighters) {
-      if (!active(o) || o.team === f.team || o.def.domain !== 'ground') continue;
+      if (!active(o) || o.team === f.team || dom(o) !== 'ground') continue;
       if (Math.hypot(o.x - f.x, o.y - f.y) > W.jdam.range) continue;
       if (Math.abs(angDiff(Math.atan2(o.y - f.y, o.x - f.x), f.heading)) > 0.5) continue;
       const key = o.def.heavy && f.ammoW.jdam > 0 ? 'jdam' : f.ammoW.sdb > 0 ? 'sdb' : f.ammoW.jdam > 0 ? 'jdam' : null;
@@ -1275,7 +1283,7 @@ function updateCamera(rdt) {
   if (!cam.follow) { clampCam(); return; }
   const set = fighters.filter(f => f.def.domain !== 'air' && (!f.ko || f.koT < 1.5));
   let x0, x1, y0, y1;
-  if (!set.length) { x0 = AREN.x; x1 = AREN.x + AREN.W; y0 = AREN.y; y1 = AREN.y + AREN.H; }
+  if (!set.length) { x0 = MAP.W / 2 - 300; x1 = MAP.W / 2 + 300; y0 = MAP.H / 2 - 200; y1 = MAP.H / 2 + 200; }
   else {
     x0 = Math.min(...set.map(f => f.x)) - 5; x1 = Math.max(...set.map(f => f.x)) + 5;
     y0 = Math.min(...set.map(f => f.y - f.def.height)) - 4; y1 = Math.max(...set.map(f => f.y)) + 3;
@@ -1291,7 +1299,6 @@ function updateCamera(rdt) {
 
 /* ---------- mapa ---------- */
 const MPX = 20;
-const mapCv = document.createElement('canvas');
 const decor = [];
 function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const grassTile = document.createElement('canvas');
@@ -1311,131 +1318,97 @@ function buildGrassTile() {
   }
   grassPat = null;
 }
-function buildMap() {
-  buildGrassTile();
-  const R = seeded(7), W = AREN.W, H = AREN.H, cx = W / 2, cyy = (6 + H - 4) / 2;
-  mapCv.width = W * MPX; mapCv.height = H * MPX;
-  const g = mapCv.getContext('2d');
-  g.setTransform(MPX, 0, 0, MPX, 0, 0);
-  g.fillStyle = '#2c5a34'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 1500; i++) { g.fillStyle = R() < .5 ? '#336a3b' : '#264f2d'; g.beginPath(); g.arc(R() * W, R() * H, 0.4 + R() * 0.8, 0, 7); g.fill(); }
-  const T = 2;
-  for (let ty = 6; ty < H - 4; ty += T) for (let tx = 4; tx < W - 4; tx += T) {
-    const mx = tx + 1, my = ty + 1;
-    const plaza = Math.hypot(mx - cx, (my - cyy) * 1.15) < 15;
-    const path = Math.abs(my - cyy) < 2.2 || Math.abs(mx - cx) < 2.2;
-    const odd = ((tx + ty) / 2) % 2;
-    g.fillStyle = plaza ? (odd ? '#c9a670' : '#c19c64') : path ? (odd ? '#b8935a' : '#ae8a52') : (odd ? '#6aac4c' : '#63a347');
-    g.fillRect(tx, ty, T, T);
-    g.fillStyle = 'rgba(255,255,230,.10)'; g.fillRect(tx, ty, T, 0.12); g.fillRect(tx, ty, 0.12, T);
-    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(tx, ty + T - 0.1, T, 0.1); g.fillRect(tx + T - 0.1, ty, 0.1, T);
-    if (plaza || path) {
-      for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(90,60,30,.35)'; g.beginPath(); g.ellipse(tx + R() * T, ty + R() * T, 0.09, 0.06, 0, 0, 7); g.fill(); }
-    } else {
-      for (let i = 0; i < 3; i++) {
-        const x = tx + 0.2 + R() * 1.6, y = ty + 0.3 + R() * 1.5;
-        g.strokeStyle = 'rgba(30,80,20,.45)'; g.lineWidth = 0.06; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x - 0.12, y - 0.2); g.lineTo(x, y); g.lineTo(x + 0.12, y - 0.22); g.stroke();
-      }
-      if (R() < 0.18) {
-        const x = tx + 0.3 + R() * 1.4, y = ty + 0.3 + R() * 1.4, c = ['#fff4d6', '#ffd84a', '#f59ac0', '#a5b4fc'][R() * 4 | 0];
-        for (let p = 0; p < 5; p++) { g.fillStyle = c; g.beginPath(); g.arc(x + Math.cos(p * 1.26) * 0.09, y + Math.sin(p * 1.26) * 0.09, 0.07, 0, 7); g.fill(); }
-        g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(x, y, 0.05, 0, 7); g.fill();
+function buildMap() { buildGrassTile(); buildWorld(); buildOverview(); }
+
+/* ---------- el campo de batalla ----------
+   Dos bandos en los extremos (oeste azul, este rojo), carretera principal, pueblos, bosques, cultivos y lagos.
+   En el centro hay tierra de nadie: barro, cráteres, trincheras con alambre de púas, ruinas y vehículos quemados. */
+const FRONT = { x: MAP.W / 2, half: 650 };
+const world = { roads: [], lakes: [], crops: [], villages: [], trenches: [], wires: [], mud: [], craters: [], smokes: [] };
+const ptSeg = (px, py, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1, t = clamp(((px - x0) * dx + (py - y0) * dy) / L, 0, 1); return Math.hypot(px - (x0 + dx * t), py - (y0 + dy * t)); };
+
+function buildWorld() {
+  const R = seeded(23), W = MAP.W, H = MAP.H, cx = W / 2, cy = H / 2, A = BASES.A, B = BASES.B;
+  decor.length = 0;
+  Object.assign(world, { roads: [], lakes: [], crops: [], villages: [], trenches: [], wires: [], mud: [], craters: [], smokes: [] });
+  const onRoad = (x, y, m) => world.roads.some(r => ptSeg(x, y, r.x0, r.y0, r.x1, r.y1) < r.w / 2 + m);
+  const inLake = (x, y, m) => world.lakes.some(l => ((x - l.x) / (l.rx + m)) ** 2 + ((y - l.y) / (l.ry + m)) ** 2 < 1);
+  const nearBase = (x, y, m) => Object.values(BASES).some(b => x > b.fence.x - m && x < b.fence.x + b.fence.w + m && y > b.fence.y - m && y < b.fence.y + b.fence.h + m);
+  const inFront = x => Math.abs(x - FRONT.x) < FRONT.half;
+  // carreteras: la autopista principal, un eje norte-sur, accesos a las bases y diagonales
+  world.roads = [
+    { x0: 0, y0: cy, x1: W, y1: cy, w: 8 }, { x0: cx, y0: 0, x1: cx, y1: H, w: 6 },
+    { x0: A.apron.x + 150, y0: A.y + 180, x1: A.apron.x + 150, y1: cy, w: 5 }, { x0: B.apron.x + 150, y0: B.y + 180, x1: B.apron.x + 150, y1: cy, w: 5 },
+    { x0: W * 0.04, y0: H * 0.88, x1: cx - 100, y1: cy + 30, w: 4 }, { x0: W * 0.96, y0: H * 0.12, x1: cx + 100, y1: cy - 30, w: 4 },
+    { x0: W * 0.1, y0: H * 0.1, x1: cx - 300, y1: cy - 40, w: 4 }, { x0: W * 0.9, y0: H * 0.9, x1: cx + 300, y1: cy + 40, w: 4 },
+  ];
+  // lagos
+  while (world.lakes.length < 14) {
+    const rx = 40 + R() * 150, x = 150 + R() * (W - 300), y = 150 + R() * (H - 300);
+    if (onRoad(x, y, rx + 10) || nearBase(x, y, rx + 60) || Math.abs(x - cx) < 500) continue;
+    world.lakes.push({ x, y, rx, ry: rx * (0.5 + R() * 0.3) });
+  }
+  // pueblos junto a las carreteras (los del frente, en ruinas)
+  const spots = [[900, cy], [2900, cy], [W - 900, cy], [W - 2900, cy], [cx - 520, cy], [cx + 560, cy], [cx, 1100], [cx, H - 1100], [1000, 3900], [W - 1000, 1100], [3000, 3600], [W - 3100, 1500]];
+  for (const [vx, vy0] of spots) {
+    const vy = vy0 + (vy0 === cy ? (R() < .5 ? -55 : 55) : 0), ruined = inFront(vx), n = 9 + (R() * 8 | 0);
+    world.villages.push({ x: vx, y: vy, r: 90 });
+    for (let i = 0; i < n; i++) {
+      for (let tries = 0; tries < 12; tries++) {
+        const a = R() * Math.PI * 2, d = 20 + Math.sqrt(R()) * 90, x = vx + Math.cos(a) * d, y = vy + Math.sin(a) * d * 0.8;
+        if (onRoad(x, y, 12) || inLake(x, y, 10) || nearBase(x, y, 20) || decor.some(h => h.k === 'house' && Math.abs(h.x - x) < (h.w + 14) / 2 + 3 && Math.abs(h.y - y) < 14)) continue;
+        decor.push({ k: 'house', x, y, w: 9 + R() * 9, h: 7 + R() * 5, roof: ['#a8503c', '#8f4a37', '#b5654a', '#7d5a44'][R() * 4 | 0], ruined: ruined ? R() < 0.8 : R() < 0.06 });
+        break;
       }
     }
   }
-  // pasto pisado
-  for (let i = 0; i < 12; i++) {
-    const x = 12 + R() * (W - 24), y = 12 + R() * (H - 22);
-    if (Math.hypot(x - cx, y - cyy) < 20) continue;
-    g.fillStyle = 'rgba(200,180,110,.18)'; g.beginPath(); g.ellipse(x, y, 4 + R() * 5, 2 + R() * 3, R() * 3, 0, 7); g.fill();
-  }
-  g.strokeStyle = 'rgba(255,245,220,.55)'; g.lineWidth = 0.15;
-  g.beginPath(); g.ellipse(cx, cyy, 14.4, 14.4 / 1.15, 0, 0, 7); g.stroke();
-  g.beginPath(); g.ellipse(cx, cyy, 3, 3 / 1.15, 0, 0, 7); g.stroke();
-  // muro superior de piedra
-  g.fillStyle = '#433c55'; g.fillRect(0, 0, W, 6);
-  for (let y = 0, r = 0; y < 6; y += 0.7, r++) for (let x = r % 2 ? -0.7 : 0; x < W; x += 1.4) {
-    g.fillStyle = R() < .5 ? '#4d4561' : '#463f59'; g.fillRect(x + 0.05, y + 0.05, 1.3, 0.6);
-  }
-  g.fillStyle = '#2e2840'; g.fillRect(0, 5.6, W, 0.4);
-  const banner = (x, col) => {
-    g.fillStyle = '#6b4a2b'; g.fillRect(x - 0.08, 0.6, 0.16, 4.6);
-    g.fillStyle = col; g.beginPath(); g.moveTo(x - 1, 0.9); g.lineTo(x + 1, 0.9); g.lineTo(x + 1, 4); g.lineTo(x, 3.4); g.lineTo(x - 1, 4); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x - 1, 0.9, 2, 0.25);
-  };
-  banner(W * 0.23, '#3b82f6'); banner(W * 0.77, '#ef4444');
-  g.fillStyle = '#2a2236'; g.beginPath(); g.moveTo(cx - 4, 6); g.lineTo(cx - 4, 2.4); g.quadraticCurveTo(cx, 0.4, cx + 4, 2.4); g.lineTo(cx + 4, 6); g.fill();
-  g.fillStyle = '#5a3c22'; g.fillRect(cx - 3.4, 2.8, 6.8, 3.2);
-  g.strokeStyle = '#3a2614'; g.lineWidth = 0.1; for (let x = cx - 2.6; x < cx + 3.4; x += 0.8) { g.beginPath(); g.moveTo(x, 2.8); g.lineTo(x, 6); g.stroke(); }
-  g.fillStyle = '#7a5530'; g.fillRect(cx - 4.8, 0.3, 9.6, 1.7);
-  g.strokeStyle = '#e8b74a'; g.lineWidth = 0.1; g.strokeRect(cx - 4.7, 0.4, 9.4, 1.5);
-  g.fillStyle = '#fff1c8'; g.font = '1px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('ARENA DEL PRADO', cx, 1.2);
-  // estanque
-  g.fillStyle = '#2b6f8f'; g.beginPath(); g.ellipse(W - 10, H - 1.7, 6, 1.8, 0, 0, 7); g.fill();
-  g.fillStyle = '#3f93b8'; g.beginPath(); g.ellipse(W - 10, H - 1.9, 5.3, 1.4, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(W - 12, H - 2.2, 1.2, 0.12); g.fillRect(W - 8, H - 1.6, 0.8, 0.1);
-  g.strokeStyle = 'rgba(20,40,20,.6)'; g.lineWidth = 0.15; g.strokeRect(4, 6, W - 8, H - 10);
-
-  decor.length = 0;
-  for (let x = 1; x < W - 17; x += 2.6 + R() * 1.2) decor.push({ k: 'tree', x, y: H - 1.4 + R() * 0.8, s: 0.9 + R() * 0.4 });
-  for (let y = 9; y < H - 2; y += 2.8 + R() * 1.5) {
-    decor.push({ k: 'tree', x: 1.4 + R() * 1.2, y, s: 0.9 + R() * 0.4 });
-    decor.push({ k: 'tree', x: W - 1.4 - R() * 1.2, y, s: 0.9 + R() * 0.4 });
-  }
-  for (let i = 0; i < 14; i++) decor.push({ k: 'rock', x: R() < .5 ? 3.2 + R() * 0.6 : W - 3.6 + R() * 0.6, y: 9 + R() * (H - 14), s: 0.6 + R() * 0.5 });
-  decor.push({ k: 'torch', x: cx - 4.6, y: 6.2 }, { k: 'torch', x: cx + 4.6, y: 6.2 });
-  for (const d of decor) { d.x += AREN.x; d.y += AREN.y; }
-  buildField();
-  buildOverview();
-}
-
-/* campo abierto alrededor de la arena: caminos, lagos, cultivos, bosques y rocas */
-const field = { roads: [], lakes: [], crops: [] };
-function buildField() {
-  const R = seeded(23), W = MAP.W, H = MAP.H, cx = W / 2, cy = H / 2;
-  const nearArena = (x, y, m) => x > AREN.x - m && x < AREN.x + AREN.W + m && y > AREN.y - m && y < AREN.y + AREN.H + m;
-  field.roads = [
-    { x0: 0, y0: cy, x1: W, y1: cy, w: 7 }, { x0: cx, y0: 0, x1: cx, y1: H, w: 7 },
-    { x0: W * 0.07, y0: H * 0.09, x1: W * 0.9, y1: H * 0.9, w: 5 }, { x0: W * 0.93, y0: H * 0.08, x1: cx + 300, y1: cy - 40, w: 4 },
-    { x0: W * 0.05, y0: H * 0.85, x1: cx - 300, y1: cy + 40, w: 4 },
-  ];
-  const onRoad = (x, y, m) => field.roads.some(r => {
-    const dx = r.x1 - r.x0, dy = r.y1 - r.y0, L = Math.hypot(dx, dy);
-    const t = clamp(((x - r.x0) * dx + (y - r.y0) * dy) / (L * L), 0, 1);
-    return Math.hypot(x - (r.x0 + dx * t), y - (r.y0 + dy * t)) < r.w / 2 + m;
-  });
-  field.lakes = [];
-  while (field.lakes.length < 22) {
-    const rx = 40 + R() * 160, x = 150 + R() * (W - 300), y = 150 + R() * (H - 300);
-    if (Math.hypot(x - cx, y - cy) < 320 || onRoad(x, y, rx + 10) || (x > BASE.x0 - 300 - rx && x < BASE.x1 + 300 + rx && y > BASE.y - 200 - rx)) continue;
-    field.lakes.push({ x, y, rx, ry: rx * (0.5 + R() * 0.3) });
-  }
-  const inLake = (x, y, m) => field.lakes.some(l => ((x - l.x) / (l.rx + m)) ** 2 + ((y - l.y) / (l.ry + m)) ** 2 < 1);
-  field.crops = [];
+  // cultivos
   const cols = ['#c9b458', '#8fb34a', '#a7c45a', '#b89a52', '#9ab650'];
-  for (let i = 0, tries = 0; i < 48 && tries < 1500; tries++) {
+  for (let i = 0, tries = 0; i < 40 && tries < 1500; tries++) {
     const w = 80 + R() * 220, h = 60 + R() * 150, x = 60 + R() * (W - w - 120), y = 60 + R() * (H - h - 120);
-    const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2]];
-    if (corners.some(([a, b]) => nearArena(a, b, 60) || inLake(a, b, 15) || onRoad(a, b, 6) || (a > BASE.x0 - 120 && a < BASE.x1 + 220 && b > BASE.y - 140 && b < BASE.y + 80))) continue;
-    if (field.crops.some(c => x < c.x + c.w + 10 && x + w + 10 > c.x && y < c.y + c.h + 10 && y + h + 10 > c.y)) continue;
-    field.crops.push({ x, y, w, h, col: cols[i % cols.length], rows: R() < .5 }); i++;
+    if (inFront(x) || inFront(x + w) || inFront(x + w / 2)) continue;
+    const pts = [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2]];
+    if (pts.some(([a, b]) => nearBase(a, b, 40) || inLake(a, b, 15) || onRoad(a, b, 6) || world.villages.some(v => Math.hypot(a - v.x, b - v.y) < v.r + 40))) continue;
+    if (world.crops.some(c => x < c.x + c.w + 10 && x + w + 10 > c.x && y < c.y + c.h + 10 && y + h + 10 > c.y)) continue;
+    world.crops.push({ x, y, w, h, col: cols[i % cols.length] }); i++;
   }
-  const inCrop = (x, y) => field.crops.some(c => x > c.x - 3 && x < c.x + c.w + 3 && y > c.y - 3 && y < c.y + c.h + 3);
-  const nearBase = (x, y, m) => x > BASE.x0 - 40 - m && x < BASE.x1 + 160 + m && y > BASE.y - 70 - m && y < BASE.y + 40 + m;
-  const free = (x, y) => !nearBase(x, y, 5) && x > 20 && x < W - 20 && y > 20 && y < H - 20 && !nearArena(x, y, 25) && !inLake(x, y, 4) && !onRoad(x, y, 3) && !inCrop(x, y);
-  for (let c = 0; c < 340; c++) {
-    const fx = 80 + R() * (W - 160), fy = 80 + R() * (H - 160), rad = 15 + R() * 50, n = 12 + (R() * 40 | 0);
+  // tierra de nadie: barro, trincheras con alambre y cráteres
+  for (let i = 0; i < 220; i++) {
+    const x = cx + (R() + R() - 1) * FRONT.half * 1.1, y = 200 + R() * (H - 400);
+    world.mud.push({ x, y, rx: 25 + R() * 110, ry: 15 + R() * 60 });
+  }
+  const trench = (x, side) => {   // una línea de trinchera en zig-zag de norte a sur
+    const pts = []; let px = x;
+    for (let y = 250; y <= H - 250; y += 90) { px = x + Math.sin(y * 0.011) * 26 + (R() - 0.5) * 14; pts.push([px, y]); }
+    world.trenches.push({ pts, side });
+    world.wires.push({ pts: pts.map(([a, b]) => [a + side * 55, b + 14 * Math.sin(b * 0.05)]) });
+  };
+  trench(cx - 330, -1); trench(cx + 330, 1);
+  for (let i = 0; i < 1300; i++) {
+    const inBand = i < 1000, x = inBand ? cx + (R() + R() - 1) * FRONT.half * 1.2 : 60 + R() * (W - 120), y = 120 + R() * (H - 240);
+    if (nearBase(x, y, 30) || inLake(x, y, 5)) continue;
+    world.craters.push({ x, y, r: 1.2 + Math.pow(R(), 2.2) * 7 });
+  }
+  for (let i = 0; i < 7; i++) world.smokes.push({ x: cx + (R() - 0.5) * 1100, y: 500 + R() * (H - 1000), ph: R() * 6 });
+  // vehículos destruidos en la tierra de nadie
+  for (let i = 0; i < 26; i++) decor.push({ k: 'wreck', x: cx + (R() + R() - 1) * FRONT.half, y: 200 + R() * (H - 400), s: 0.8 + R() * 0.4, tank: R() < .6, flip: R() < .5 });
+  // vegetación: bosques en las zonas de cada bando; en el frente, árboles muertos
+  const inVillage = (x, y) => world.villages.some(v => Math.hypot(x - v.x, y - v.y) < v.r + 15);
+  const free = (x, y) => x > 20 && x < W - 20 && y > 20 && y < H - 20 && !nearBase(x, y, 25) && !inLake(x, y, 4) && !onRoad(x, y, 3) && !inVillage(x, y) &&
+    !world.crops.some(c => x > c.x - 3 && x < c.x + c.w + 3 && y > c.y - 3 && y < c.y + c.h + 3);
+  const tree = (x, y, s) => decor.push({ k: 'tree', x, y, s, dead: inFront(x) && R() < 0.8 });
+  for (let c = 0; c < 130; c++) {
+    const fx = 80 + R() * (W - 160), fy = 80 + R() * (H - 160), rad = 15 + R() * 60, n = 12 + (R() * 45 | 0);
+    if (inFront(fx) && R() < 0.6) continue;
     for (let i = 0; i < n; i++) {
       const a = R() * Math.PI * 2, d = Math.sqrt(R()) * rad, x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d * 0.8;
-      if (free(x, y)) decor.push({ k: 'tree', x, y, s: 0.8 + R() * 0.6 });
+      if (free(x, y)) tree(x, y, 0.8 + R() * 0.6);
     }
   }
-  for (let i = 0; i < 1500; i++) { const x = 30 + R() * (W - 60), y = 30 + R() * (H - 60); if (free(x, y)) decor.push({ k: R() < .7 ? 'rock' : 'tree', x, y, s: 0.5 + R() * 0.7 }); }
+  for (let i = 0; i < 900; i++) { const x = 30 + R() * (W - 60), y = 30 + R() * (H - 60); if (free(x, y)) { if (R() < 0.5) decor.push({ k: 'rock', x, y, s: 0.5 + R() * 0.8 }); else tree(x, y, 0.7 + R() * 0.7); } }
 }
 
-/* vista general: el campo completo prerenderizado a baja resolución para cuando se aleja el zoom */
+/* vista general prerenderizada para cuando el zoom está muy alejado */
 const OV = 0.25;
 const ovCv = document.createElement('canvas');
 function buildOverview() {
@@ -1443,41 +1416,54 @@ function buildOverview() {
   const g = ovCv.getContext('2d');
   g.setTransform(OV, 0, 0, OV, 0, 0);
   g.fillStyle = '#5c9a43'; g.fillRect(0, 0, MAP.W, MAP.H);
-  for (const c of field.crops) { g.fillStyle = c.col; g.fillRect(c.x, c.y, c.w, c.h); }
+  for (const c of world.crops) { g.fillStyle = c.col; g.fillRect(c.x, c.y, c.w, c.h); }
+  g.fillStyle = 'rgba(110,80,45,.5)';
+  for (const m of world.mud) { g.beginPath(); g.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, 7); g.fill(); }
   g.lineCap = 'butt';
-  for (const r of field.roads) { g.strokeStyle = '#b8935a'; g.lineWidth = r.w + 4; g.beginPath(); g.moveTo(r.x0, r.y0); g.lineTo(r.x1, r.y1); g.stroke(); }
-  for (const l of field.lakes) { g.fillStyle = '#3f93b8'; g.beginPath(); g.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, 7); g.fill(); }
-  g.fillStyle = '#2f6b33';
-  for (const d of decor) if (d.k === 'tree') g.fillRect(d.x - 2.5, d.y - 2.5, 5, 5);
-  g.fillStyle = '#3d424a'; g.fillRect(BASE.x0 - 20, BASE.y - BASE.w / 2 - 3, BASE.x1 - BASE.x0 + 40, BASE.w + 6);
-  g.fillStyle = '#7d8088'; g.fillRect(BASE.x1 + 10, BASE.y - 95, 150, 75);
-  g.drawImage(mapCv, AREN.x - 25, AREN.y - 15, AREN.W + 50, AREN.H + 30);
+  for (const r of world.roads) { g.strokeStyle = '#b8935a'; g.lineWidth = r.w + 4; g.beginPath(); g.moveTo(r.x0, r.y0); g.lineTo(r.x1, r.y1); g.stroke(); }
+  for (const t of world.trenches) { g.strokeStyle = '#4a3826'; g.lineWidth = 8; g.beginPath(); t.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+  for (const l of world.lakes) { g.fillStyle = '#3f93b8'; g.beginPath(); g.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, 7); g.fill(); }
+  for (const d of decor) {
+    if (d.k === 'tree') { g.fillStyle = d.dead ? '#6b5a3a' : '#2f6b33'; g.fillRect(d.x - 2.5, d.y - 2.5, 5, 5); }
+    else if (d.k === 'house') { g.fillStyle = d.ruined ? '#5a4d44' : d.roof; g.fillRect(d.x - d.w / 2, d.y - d.h / 2, d.w + 4, d.h + 4); }
+    else if (d.k === 'wreck') { g.fillStyle = '#2a2a2a'; g.fillRect(d.x - 6, d.y - 4, 12, 8); }
+  }
+  for (const b of Object.values(BASES)) {
+    g.fillStyle = '#3d424a'; g.fillRect(b.x0 - 20, b.y - b.w / 2 - 3, b.x1 - b.x0 + 40, b.w + 6);
+    g.fillStyle = '#7d8088'; g.fillRect(b.apron.x, b.apron.y, b.apron.w, b.apron.h);
+    g.strokeStyle = b.color; g.lineWidth = 8; g.strokeRect(b.fence.x, b.fence.y, b.fence.w, b.fence.h);
+  }
   g.strokeStyle = '#6b4a2b'; g.lineWidth = 6; g.strokeRect(WALK.x0 - 2, WALK.y0 - 2, WALK.x1 - WALK.x0 + 4, WALK.y1 - WALK.y0 + 4);
 }
 
-function drawBase() {
-  const B = BASE, p = cam.ppm;
-  if (B.x1 + 200 < wx(0) || B.x0 - 50 > wx(CW) || B.y + 60 < wy(0) || B.y - 120 > wy(CH)) return;
-  ctx.fillStyle = '#7d8088'; ctx.fillRect(sx(B.x1 + 10), sy(B.y - 95), 150 * p, 75 * p);              // plataforma
-  ctx.fillStyle = '#4d5560'; ctx.fillRect(sx(B.x1 + 40), sy(B.y - 90), 90 * p, 38 * p);               // hangar
-  ctx.fillStyle = '#6a7380'; ctx.fillRect(sx(B.x1 + 40), sy(B.y - 90), 90 * p, 8 * p);
-  { const hx = sx(B.x1 + 85), hy = sy(B.y - 36), r = 12 * p;   // helipuerto
-    ctx.fillStyle = '#4a4f57'; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#e8e8e0'; ctx.lineWidth = Math.max(1, p * 0.8); ctx.beginPath(); ctx.arc(hx, hy, r * 0.88, 0, 7); ctx.stroke();
-    if (p > 0.5) { ctx.fillStyle = '#e8e8e0'; ctx.font = `${Math.max(8, 12 * p)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', hx, hy); } }
-  ctx.fillStyle = '#3d424a'; ctx.fillRect(sx(B.x0 - 20), sy(B.y - B.w / 2 - 3), (B.x1 - B.x0 + 40) * p, (B.w + 6) * p);
-  ctx.fillStyle = '#55585e'; ctx.fillRect(sx(B.x0 - 20), sy(B.y - B.w / 2), (B.x1 - B.x0 + 40) * p, B.w * p);
+function drawBase(B) {
+  const p = cam.ppm, f = B.fence;
+  if (f.x > wx(CW) || f.x + f.w < wx(0) || f.y > wy(CH) || f.y + f.h < wy(0)) return;
+  const R_ = (x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(sx(x), sy(y), w * p, h * p); };
+  R_(B.apron.x, B.apron.y, B.apron.w, B.apron.h, '#7d8088');                                      // plataforma
+  R_(B.x0 - 20, B.y - B.w / 2 - 3, B.x1 - B.x0 + 40, B.w + 6, '#3d424a');                          // pista
+  R_(B.x0 - 20, B.y - B.w / 2, B.x1 - B.x0 + 40, B.w, '#55585e');
   ctx.fillStyle = '#e8e8e0';
   for (let x = B.x0 + 60; x < B.x1 - 40; x += 40) ctx.fillRect(sx(x), sy(B.y - 0.5), 20 * p, Math.max(1, p));
   for (const xe of [B.x0, B.x1 - 30]) for (let i = 0; i < 6; i++) ctx.fillRect(sx(xe), sy(B.y - 16 + i * 6), 30 * p, Math.max(1, 2.5 * p));
-  if (p > 0.6) {
-    ctx.fillStyle = '#fff'; ctx.font = `${Math.max(10, 10 * p)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('BASE AÉREA', sx(B.x1 + 85), sy(B.y - 71));
-  }
+  const h = B.hangar;                                                                            // hangar
+  R_(h.x, h.y, h.w, h.h, '#4d5560'); R_(h.x, h.y, h.w, 9, '#6a7380'); R_(h.x + h.w / 2 - 18, h.y + h.h - 6, 36, 6, '#2a2f36');
+  R_(h.x + h.w + 18, h.y, 22, 22, '#9aa0a8'); R_(h.x + h.w + 18, h.y, 22, 6, B.color);             // torre de control
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#6f7480'; ctx.beginPath(); ctx.arc(sx(B.apron.x + 40 + i * 34), sy(B.apron.y + B.apron.h + 38), 11 * p, 0, 7); ctx.fill(); }   // tanques de combustible
+  for (let i = 0; i < 8; i++) R_(B.fence.x + 60 + i * 34, B.fence.y + B.fence.h - 80, 26, 15, '#6b7048');   // tiendas de campaña
+  const pd = B.pad;                                                                              // helipuerto
+  ctx.fillStyle = '#4a4f57'; ctx.beginPath(); ctx.arc(sx(pd.x), sy(pd.y), pd.r * p, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#e8e8e0'; ctx.lineWidth = Math.max(1, p * 0.8); ctx.beginPath(); ctx.arc(sx(pd.x), sy(pd.y), pd.r * 0.88 * p, 0, 7); ctx.stroke();
+  if (p > 0.4) { ctx.fillStyle = '#e8e8e0'; ctx.font = `${Math.max(8, 13 * p)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', sx(pd.x), sy(pd.y)); }
+  ctx.strokeStyle = B.color; ctx.lineWidth = Math.max(1.5, p * 0.8); ctx.setLineDash([Math.max(5, p * 6), Math.max(4, p * 4)]);   // valla
+  ctx.strokeRect(sx(f.x), sy(f.y), f.w * p, f.h * p); ctx.setLineDash([]);
+  if (p > 0.08) { ctx.fillStyle = '#fff'; ctx.font = `${clamp(22 * p, 11, 30)}px "Lilita One", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(B.name.toUpperCase(), sx(f.x + f.w / 2), sy(f.y) - 4); }
 }
+
 function drawField() {
   const p = cam.ppm, vx0 = wx(0), vx1 = wx(CW), vy0 = wy(0), vy1 = wy(CH);
-  for (const c of field.crops) {
+  const view = (x, y, r) => x + r > vx0 && x - r < vx1 && y + r > vy0 && y - r < vy1;
+  for (const c of world.crops) {
     if (c.x > vx1 || c.x + c.w < vx0 || c.y > vy1 || c.y + c.h < vy0) continue;
     ctx.fillStyle = c.col; ctx.fillRect(sx(c.x), sy(c.y), c.w * p, c.h * p);
     if (p > 1.2) {
@@ -1489,15 +1475,41 @@ function drawField() {
     }
     ctx.strokeStyle = 'rgba(80,60,30,.5)'; ctx.lineWidth = Math.max(1, p * 0.4); ctx.strokeRect(sx(c.x), sy(c.y), c.w * p, c.h * p);
   }
-  ctx.lineCap = 'butt';
-  for (const r of field.roads) {
+  for (const m of world.mud) {
+    if (!view(m.x, m.y, m.rx)) continue;
+    ctx.fillStyle = 'rgba(105,78,45,.5)'; ctx.beginPath(); ctx.ellipse(sx(m.x), sy(m.y), m.rx * p, m.ry * p, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(80,58,34,.35)'; ctx.beginPath(); ctx.ellipse(sx(m.x), sy(m.y), m.rx * 0.6 * p, m.ry * 0.6 * p, 0, 0, 7); ctx.fill();
+  }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  for (const r of world.roads) {
+    if (Math.max(r.x0, r.x1) < vx0 || Math.min(r.x0, r.x1) > vx1 || Math.max(r.y0, r.y1) < vy0 || Math.min(r.y0, r.y1) > vy1) continue;
     ctx.strokeStyle = '#9c7a48'; ctx.lineWidth = Math.max(2, (r.w + 1) * p);
     ctx.beginPath(); ctx.moveTo(sx(r.x0), sy(r.y0)); ctx.lineTo(sx(r.x1), sy(r.y1)); ctx.stroke();
     ctx.strokeStyle = '#b8935a'; ctx.lineWidth = Math.max(1.5, r.w * p);
     ctx.beginPath(); ctx.moveTo(sx(r.x0), sy(r.y0)); ctx.lineTo(sx(r.x1), sy(r.y1)); ctx.stroke();
   }
-  drawBase();
-  for (const l of field.lakes) {
+  for (const w of world.wires) {   // alambre de púas
+    ctx.strokeStyle = 'rgba(40,40,44,.8)'; ctx.lineWidth = Math.max(1, p * 0.25); ctx.setLineDash([Math.max(3, p * 1.5), Math.max(3, p * 1.5)]);
+    ctx.beginPath(); w.pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const t of world.trenches) {
+    ctx.strokeStyle = '#3d2d1e'; ctx.lineWidth = Math.max(2, 4.4 * p);
+    ctx.beginPath(); t.pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))); ctx.stroke();
+    ctx.strokeStyle = '#6a5036'; ctx.lineWidth = Math.max(1.2, 2.2 * p);
+    ctx.beginPath(); t.pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))); ctx.stroke();
+    if (p > 0.6) {   // sacos de arena en el parapeto
+      ctx.strokeStyle = '#b9a577'; ctx.lineWidth = Math.max(1, 1.2 * p); ctx.setLineDash([Math.max(2, 1.4 * p), Math.max(2, 1.1 * p)]);
+      ctx.beginPath(); t.pts.forEach(([x, y], i) => i ? ctx.lineTo(sx(x + t.side * 3.4), sy(y)) : ctx.moveTo(sx(x + t.side * 3.4), sy(y))); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  if (p > 0.3) for (const c of world.craters) {
+    if (!view(c.x, c.y, c.r + 2)) continue;
+    const x = sx(c.x), y = sy(c.y), r = c.r * p;
+    ctx.fillStyle = 'rgba(75,58,38,.6)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.75, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(28,20,14,.65)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 0.45, 0, 0, 7); ctx.fill();
+  }
+  for (const b of Object.values(BASES)) drawBase(b);
+  for (const l of world.lakes) {
     if (l.x - l.rx > vx1 || l.x + l.rx < vx0 || l.y - l.ry > vy1 || l.y + l.ry < vy0) continue;
     ctx.fillStyle = '#c9b27a'; ctx.beginPath(); ctx.ellipse(sx(l.x), sy(l.y), (l.rx + 3) * p, (l.ry + 3) * p, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#3f93b8'; ctx.beginPath(); ctx.ellipse(sx(l.x), sy(l.y), l.rx * p, l.ry * p, 0, 0, 7); ctx.fill();
@@ -1507,10 +1519,44 @@ function drawField() {
   ctx.strokeRect(sx(WALK.x0 - 2), sy(WALK.y0 - 2), (WALK.x1 - WALK.x0 + 4) * p, (WALK.y1 - WALK.y0 + 4) * p);
   ctx.setLineDash([]);
 }
+/* columnas de humo sobre la tierra de nadie (animadas) */
+function drawSmokes() {
+  const p = cam.ppm;
+  for (const m of world.smokes) {
+    if (!(m.x > wx(0) - 150 && m.x < wx(CW) + 150 && m.y > wy(0) - 250 && m.y < wy(CH) + 150)) continue;
+    for (let i = 0; i < 9; i++) {
+      const t = (SIM.time * 0.08 + m.ph + i / 9) % 1, r = (7 + t * 24) * p;
+      ctx.fillStyle = `rgba(48,44,42,${0.42 * (1 - t)})`;
+      ctx.beginPath(); ctx.arc(sx(m.x) + Math.sin(i * 2.3 + m.ph) * 4 * p + t * 22 * p, sy(m.y) - t * 120 * p, Math.max(1.5, r), 0, 7); ctx.fill();
+    }
+  }
+}
 
 function drawDecor(d) {
   const x = sx(d.x), y = sy(d.y), p = cam.ppm;
-  if (d.k === 'tree') {
+  if (d.k === 'house') {
+    const w = d.w * p, h = d.h * p, hh = 3.2 * p;
+    ctx.fillStyle = 'rgba(0,0,0,.24)'; ctx.fillRect(x - w / 2 + hh * 0.4, y - h * 0.15, w, h * 0.3);
+    ctx.fillStyle = d.ruined ? '#8b7f70' : '#dccfae'; ctx.fillRect(x - w / 2, y - hh, w, hh);                          // muro frontal
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x - w * 0.12, y - hh * 0.8, w * 0.24, hh * 0.8);                // puerta
+    ctx.fillStyle = d.ruined ? '#5d5249' : d.roof; ctx.fillRect(x - w / 2 - 0.3 * p, y - hh - h * 0.7, w + 0.6 * p, h * 0.7);   // tejado
+    ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.fillRect(x - w / 2, y - hh - h * 0.7, w, h * 0.12);
+    ctx.strokeStyle = 'rgba(40,25,15,.5)'; ctx.lineWidth = Math.max(1, p * 0.12); ctx.strokeRect(x - w / 2, y - hh - h * 0.7, w, h * 0.7 + hh);
+    if (d.ruined) { ctx.fillStyle = 'rgba(15,12,10,.75)'; ctx.beginPath(); ctx.ellipse(x - w * 0.12, y - hh - h * 0.38, w * 0.26, h * 0.2, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(15,12,10,.6)'; ctx.fillRect(x + w * 0.2, y - hh - h * 0.65, w * 0.2, h * 0.4); }
+  } else if (d.k === 'wreck') {
+    const L = (d.tank ? 7.5 : 6) * d.s * p, H_ = 3 * d.s * p, f = d.flip ? -1 : 1;
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, y, L * 0.6, H_ * 0.45, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2b2a28'; ctx.beginPath(); ctx.roundRect(x - L / 2, y - H_ * 1.0, L, H_ * 0.95, H_ * 0.2); ctx.fill();
+    ctx.fillStyle = '#403b36'; ctx.fillRect(x - L / 2, y - H_ * 1.0, L, H_ * 0.2);
+    if (d.tank) { ctx.fillStyle = '#34312d'; ctx.beginPath(); ctx.ellipse(x - L * 0.05 * f, y - H_ * 1.2, L * 0.24, H_ * 0.3, 0, 0, 7); ctx.fill(); ctx.fillRect(x + (f > 0 ? 0.1 : -0.5) * L, y - H_ * 1.25, L * 0.4, H_ * 0.12); }
+    for (let i = 0; i < 4; i++) { const t = (SIM.time * 0.2 + i / 4 + d.x * 0.01) % 1; ctx.fillStyle = `rgba(40,38,38,${0.4 * (1 - t)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2 + d.x) * 0.4 * p, y - H_ * 1.2 - t * 9 * p, (0.6 + t * 1.8) * p, 0, 7); ctx.fill(); }
+  } else if (d.k === 'tree' && d.dead) {
+    const r = 1.3 * d.s * p;
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.5, r * 0.2, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#4a3b2c'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, r * 0.22);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - r * 2.1); ctx.stroke();
+    ctx.lineWidth = Math.max(1, r * 0.12); ctx.beginPath(); ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x - r * 0.7, y - r * 1.9); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r * 0.6, y - r * 2.3); ctx.stroke();
+  } else if (d.k === 'tree') {
     const r = 1.3 * d.s * p;
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 0.3, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#6b4a2b'; ctx.fillRect(x - r * 0.15, y - r * 0.9, r * 0.3, r * 0.9);
@@ -2089,7 +2135,7 @@ function render(rdt) {
   if (shake > 0.1) { ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); shake *= Math.exp(-14 * rdt * Math.max(0.15, SIM.timeScale)); } else shake = 0;
   const farView = cam.ppm < 0.35;     // zoom muy alejado: usa la vista general en vez de dibujar miles de objetos
   if (farView) ctx.drawImage(ovCv, sx(0), sy(0), MAP.W * cam.ppm, MAP.H * cam.ppm);
-  else { drawField(); ctx.drawImage(mapCv, sx(AREN.x), sy(AREN.y), AREN.W * cam.ppm, AREN.H * cam.ppm); }
+  else drawField();
   for (const c of craters) {
     const x = sx(c.x), y = sy(c.y), r = c.r * cam.ppm;
     ctx.fillStyle = 'rgba(60,45,30,.55)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * 0.7, 0, 0, 7); ctx.fill();
@@ -2102,6 +2148,7 @@ function render(rdt) {
   ].sort((a, b) => a.y - b.y);
   for (const it of items) it.f ? drawFighter(it.f) : it.d ? drawDecor(it.d) : drawEffect(it.e);
   for (const b of bullets) drawBullet(b);
+  if (!farView) drawSmokes();
   for (const f of fighters) if (f.def.domain === 'air') drawAir(f);
   for (const e of effects) if (e.air) drawEffect(e);
   if (ghostPos && ui.tool && ui.tool !== 'erase') {
@@ -2144,7 +2191,7 @@ function refreshHint() {
   if (t === 'erase') txt = 'Toca un personaje para quitarlo';
   else if (t) txt = `Toca el mapa para colocar: ${SPECIES[t].name} · equipo ${TEAMS[ui.team].name}`;
   else if (cam.jet) txt = `Siguiendo al ${cam.jet.def.name} ${cam.jet.team.name} · toca la mira o arrastra para volver`;
-  else if (!placements.length) txt = 'Mapa vacío: elige un personaje arriba para colocarlo';
+  else if (!placements.length) txt = 'Mapa vacío: elige un personaje abajo para colocarlo';
   hint.hidden = !txt;
   if (hint.textContent !== txt) hint.textContent = txt;
 }
