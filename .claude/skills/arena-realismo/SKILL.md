@@ -65,3 +65,7 @@ Para retomar el proyecto lee primero `arena-prado/NOTAS.md`: tiene el mapa del c
 - Responde en español, sin repetir frases y sin preguntas personales.
 - Respuestas cortas: qué cambió y qué números importan.
 - En el juego, los mensajes repetidos se agrupan con ×N y no hay cartel de victoria.
+
+## Visión (va aparte del alcance de disparo)
+
+Cada personaje tiene `sight` (a qué distancia detecta un blanco de tierra en campo abierto) y `sightAir` (a qué distancia detecta un avión), sacados de su sensor real: ojo humano ~1.5 km, mira 4x ~2 km, visor térmico de tanque ~4 km, radar Longbow ~8 km, radar APG-77 ~20 km a tierra y ~190 km a cazas. El arma dispara hasta su `range`, pero solo a lo que su portador ve. La ciudad es la referencia: entre edificios solo se ve a lo largo de la calle; el bosque cerrado deja ver ~100 m; quien vuela por encima de un obstáculo lo ve todo.

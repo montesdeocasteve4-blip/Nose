@@ -210,6 +210,7 @@ const SPECIES = {
       kick: { name: 'Patada', damage: 0.00000000000003, reach: 1.0, windupDist: 0.45, strikeDist: 0.8, recoverDist: 0.8, lunge: 0,
         knock: 3.2, stun: 0.3, min: 0.5, max: 1.1, weight: 0.35, anim: 'kick' },
     },
+    sight: 1500, sightAir: 10000,          // a ojo: una persona de pie en campo abierto ~1.5 km; un caza a baja altura ~10 km
     ai: { keep: 0.7, tooClose: 0.35, cooldown: [0.12, 0.5] },
     draw: drawHuman,
   },
@@ -225,6 +226,7 @@ const SPECIES = {
         knock: 3.0, stun: 0.28, min: 0, max: 1.05, weight: 1, anim: 'punch' },
     },
     // ritmo real: un pesado lanza ~1 golpe por segundo y conecta limpio muy pocas veces; entre golpes se mueve y se cubre
+    sight: 1500, sightAir: 10000,
     ai: { keep: 0.85, tooClose: 0.45, cooldown: [0.5, 1.4] },
     draw: drawBoxer,
   },
@@ -239,6 +241,7 @@ const SPECIES = {
       accuracy: d => clamp(0.95 - d * 0.012, 0.35, 0.95),
       knock: 1.2, stun: 0.18, targets: ['ground'],
     },
+    sight: 2000, sightAir: 10000,          // mira óptica 4x: identifica a una persona a ~2 km
     ai: { minKeep: 8, maxKeep: 22 },
     draw: drawSoldier,
   },
@@ -255,6 +258,7 @@ const SPECIES = {
       charge: { name: 'Embestida', damage: 0.0000000002, reach: 2.3, windupDist: 0.5, strikeDist: 1.6, recoverDist: 1.4, dash: true,
         knock: 12, stun: 0.4, min: 2.6, max: 30, weight: 1, anim: 'spear' },
     },
+    sight: 3000, sightAir: 15000,          // dios de la guerra: algo mejor que un humano, sin llegar a un sensor
     ai: { keep: 1.8, tooClose: 0.4, cooldown: [0.05, 0.25] },
     // contra el aire: arroja su dory. Mucho menos eficaz: poca puntería contra blancos rápidos y menos daño
     throwAt: { name: 'Lanzamiento de dory', damage: 0.00000000002, range: 1500, speed: 600, accuracy: 0.15,
@@ -276,6 +280,7 @@ const SPECIES = {
         speed: 890, knock: 1, stun: 0.15, targets: ['ground', 'air'],
         hitChance: (o, d) => o.def.slow && dom(o) === 'air' ? clamp(0.3 - d * 0.0002, 0.04, 0.3) : dom(o) === 'air' ? 0.02 : clamp(0.4 - d * 0.0002, 0.05, 0.4) },
     },
+    sight: 4000, sightAir: 6000,           // visor térmico (CITV): detecta vehículos a ~4 km; sin radar aéreo
     ai: { minKeep: 25, maxKeep: 70 },
     think: thinkTank, draw: drawTank, portrait: tankPortrait,
   },
@@ -286,6 +291,7 @@ const SPECIES = {
     name: 'Apache', domain: 'air', slow: true, height: 3.9, length: 17.8, span: 14.6, radius: 8, stride: 1,
     hp: 0.0000000045,                      // ≈ 19 MJ: 1 AIM-9X (9.4 kg) o 2 Stinger lo derriban; los fusiles y la .50 casi no le hacen nada
     speed: 80, cruise: 65, attackSpeed: 40,   // m/s (máx. de nivel ≈ 290 km/h); ataca en vuelo lento o en estacionario
+    sight: 8000, sightAir: 8000,           // radar Longbow y TADS: ~8 km a tierra y aire
     altitude: 30, visAlt: 3, labelH: 5, cm: 30, accel: 4, decel: 6, rearm: 20,
     weapons: {
       // Hellfire AGM-114K: ojiva en tándem de 8 kg, ≈ 21 MJ útiles; 1 o 2 impactos destruyen un tanque
@@ -309,6 +315,7 @@ const SPECIES = {
     name: 'F-22', domain: 'air', heavy: true, height: 5.08, length: 18.9, span: 13.6, radius: 7, stride: 1,
     // Vida ≈ 63 MJ: un AIM-120 (ojiva de 22 kg ≈ 92 MJ) o dos AIM-9X (9.4 kg ≈ 39 MJ) derriban un caza, como en la realidad.
     hp: 0.000000015, speed: 670, attackSpeed: 670,
+    sight: 20000, sightAir: 190000,        // radar APG-77: mapa SAR de tierra ~20 km; cazas a ~190 km
     cm: 90,   // bengalas y chaff por salida
     altitude: 300, gLimit: 9, cornerSpeed: 190, runSpeed: 220, maxTurn: 0.55, accel: 15, decel: 40, rearm: 15,   // s en tierra (acelerado: un rearme real dura ~30 min)
     weapons: {
@@ -440,14 +447,66 @@ function domainsOf(f) {
   if (f.def.ranged) return f.def.ranged.targets;
   return ['ground'];
 }
-function nearestEnemy(f, domains = domainsOf(f), maxD = Infinity) {
+function nearestEnemy(f, domains = domainsOf(f), maxD = Infinity, any = false) {
   let best = null, bd = maxD;
   for (const o of fighters) {
     if (o === f || !active(o) || o.team === f.team || !domains.includes(dom(o))) continue;
     const d = dom(o) === 'air' || f.def.domain === 'air' ? dist3(f, o) : Math.hypot(o.x - f.x, o.y - f.y);
-    if (d < bd) { bd = d; best = o; }
+    if (d < bd && (any || canSee(f, o))) { bd = d; best = o; }
   }
   return best;
+}
+
+/* ---------- visión ----------
+   Cada unidad solo ataca lo que ve ella misma. `sight` = distancia a la que detecta un blanco de tierra en campo abierto,
+   `sightAir` = a la que detecta un avión. El alcance de disparo va aparte (cada arma tiene su `range`).
+   Edificios, bosque y montañas tapan la línea de visión según su altura (en bosque cerrado se ve ~100 m): en la ciudad solo se ve a lo largo de las calles,
+   y un helicóptero a 30 m ve por encima de las casas pero no de los edificios altos. Los restos de un edificio ya no tapan. */
+const OCC = 20, occGrid = new Map();
+function buildOcclusion() {
+  occGrid.clear();
+  const put = (gx, gy, o) => { const k = gx * 10000 + gy; let a = occGrid.get(k); if (!a) occGrid.set(k, a = []); a.push(o); };
+  for (const d of decor) {
+    if (d.k === 'bld') {   // huella en planta: ancho w, fondo ~0.7·h hacia el norte de su fachada
+      const o = { d, x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: d.y - d.h * 0.7, y1: d.y, top: d.hh + (d.style === 'tall' || d.style === 'adobe' || d.style === 'tower' ? 0 : d.h * 0.35) };
+      if (d.style === 'church') o.top = d.hh * 2.4;
+      for (let gx = Math.floor(o.x0 / OCC); gx <= Math.floor(o.x1 / OCC); gx++) for (let gy = Math.floor(o.y0 / OCC); gy <= Math.floor(o.y1 / OCC); gy++) put(gx, gy, o);
+    } else if (d.k === 'tree' && d.v !== 'shrub' && d.v !== 'cactus') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, tree: true, top: (d.v === 'palm' ? 9 : 8) * d.s });
+    else if (d.k === 'silo' || d.k === 'wtower') put(Math.floor(d.x / OCC), Math.floor(d.y / OCC), { d, x0: d.x - 4, x1: d.x + 4, y0: d.y - 6, y1: d.y, top: 20 });
+  }
+}
+const eyeH = f => f.def.domain === 'air' ? Math.max(f.alt || 0, f.def.height * 0.9) : f.def.height * 0.9;
+function losClear(a, b) {
+  const x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y, h0 = eyeH(a), h1 = b.def.domain === 'air' ? Math.max(b.alt || 0, b.def.height * 0.6) : b.def.height * 0.6;
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 8) return true;
+  const n = Math.ceil(L / 5);
+  let tau = 0;   // espesor óptico del bosque (Beer-Lambert): troncos, ramas y maleza por metro recorrido
+  for (let i = 1; i < n; i++) {
+    const t = i / n, h = h0 + (h1 - h0) * t;
+    if (h > 450 || t * L < 4 || (1 - t) * L < 4) continue;   // por encima de cualquier obstáculo, o pegado a uno de los dos
+    const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    for (const m of world.mounts) { const dy = (m.y - y) / m.h; if (dy > -0.05 && dy < 1 && Math.abs(x - m.x) < m.w / 2 * (1 - dy) && h < m.h * (1 - dy)) return false; }
+    if (h > 70) continue;
+    const a_ = occGrid.get(Math.floor(x / OCC) * 10000 + Math.floor(y / OCC)); if (!a_) continue;
+    let trees = 0;
+    for (const o of a_) {
+      if (o.d.st === 2 || h >= o.top) continue;
+      if (o.tree) trees++;
+      else if (x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1) return false;
+    }
+    // árboles por m² × anchura que tapa cada uno (~6 m entre tronco, copa baja y maleza) × 5 m de tramo; τ = 3 deja ver ~5 %
+    if (trees && (tau += trees / (OCC * OCC) * 6 * 5) > 3) return false;
+  }
+  return true;
+}
+function canSee(f, o) {
+  const air = dom(o) === 'air', d = Math.hypot(o.x - f.x, o.y - f.y);
+  if (d > (air ? f.def.sightAir : f.def.sight)) return false;
+  const c = (f.vis || (f.vis = new Map())).get(o.id);
+  if (c && SIM.time - c.t < 0.5) return c.v;
+  const v = losClear(f, o);
+  f.vis.set(o.id, { t: SIM.time - Math.random() * 0.1, v });
+  return v;
 }
 
 function startMelee(f, key, target) {
@@ -542,6 +601,9 @@ function update(dt) {
           }
         }
       }
+    } else {
+      const h = nearestEnemy(f, domainsOf(f), Infinity, true);
+      if (h) { const dx = h.x - f.x, dy = h.y - f.y, d = Math.hypot(dx, dy) || 1; tvx = dx / d * walk * 0.8; tvy = dy / d * walk * 0.8; if (Math.abs(dx) > 0.05) f.face = dx > 0 ? 1 : -1; }
     }
     if (direct) { f.vx = tvx; f.vy = tvy; }
     else { const k = 1 - Math.exp(-14 * dt); f.vx += (tvx - f.vx) * k; f.vy += (tvy - f.vy) * k; }
@@ -766,7 +828,7 @@ function thinkTank(f, dt) {
   for (const k in f.cd) f.cd[k] -= dt;
   f.recoil = Math.max(0, f.recoil - dt * 1.5);
   const gT = f.ammoW.main > 0 ? nearestEnemy(f, ['ground']) : null;
-  const mv = gT || nearestEnemy(f, ['ground']);
+  const mv = gT || nearestEnemy(f, ['ground'], Infinity, true);
   let tv = 0, want = f.heading;
   if (mv) {
     const dx = mv.x - f.x, dy = mv.y - f.y, d = Math.hypot(dx, dy);
@@ -867,10 +929,10 @@ function updateAir(f, dt) {
 
 /* gira como máximo a gLimit (ω = g·n / v) y vuela siempre a su velocidad */
 /* ---------- helicóptero de ataque ---------- */
-function heliTarget(f) {
+function heliTarget(f, any = false) {
   const W = f.def.weapons, A = f.ammoW;
-  const ground = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'ground');
-  const air = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'air');
+  const ground = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'ground' && (any || canSee(f, o)));
+  const air = fighters.filter(o => active(o) && o.team !== f.team && dom(o) === 'air' && (any || canSee(f, o)));
   const dist = o => Math.hypot(o.x - f.x, o.y - f.y);
   if (A.stinger > 0 && air.length) { const a = air.reduce((m, o) => dist(o) < dist(m) ? o : m); if (dist(a) < 6500) return { t: a, w: 'stinger' }; }
   if (ground.length && (A.hellfire > 0 || A.rockets > 0 || A.gun > 0)) {
@@ -889,9 +951,9 @@ function thinkHeli(f, dt) {
   for (const k in f.cd) f.cd[k] -= dt;
   if (f.gun) gunStep(f, dt);
   const enemies = fighters.some(o => active(o) && o.team !== f.team);
-  const { t, w } = heliTarget(f);
+  const { t, w } = heliTarget(f), seek = t ? null : heliTarget(f, true).t;   // sin nada a la vista: va a buscar al enemigo
   // sin armamento útil: vuelve al helipuerto
-  if (!t && enemies) {
+  if (!t && !seek && enemies) {
     f.retired = true; f.rearming = true; f.rstate = 'inbound'; f.gun = null; f.evading = false;
     addLog(f, `${D.name} sin armamento útil: vuelve al helipuerto`, '');
     return;
@@ -903,7 +965,8 @@ function thinkHeli(f, dt) {
     const dx = t.x - f.x, dy = t.y - f.y, d2 = Math.hypot(dx, dy), stand = W[w].stand;
     desired = Math.atan2(dy, dx);
     speed = d2 > stand + 250 ? D.cruise : d2 > stand ? Math.min(D.cruise, (d2 - stand) * 0.5 + 10) : 0;   // se detiene a la distancia de tiro
-  } else desired = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
+  } else if (seek) { desired = Math.atan2(seek.y - f.y, seek.x - f.x); speed = D.cruise; }
+  else desired = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
   // evasión: misil encima, vira de lado y suelta bengalas
   const { b: threat, tti } = missileThreat(f);
   f.evading = !!threat && tti < 9;
@@ -1075,14 +1138,14 @@ function thinkJet(f, dt) {
   if (f.alt < D.altitude) f.alt = Math.min(D.altitude, f.alt + 40 * dt);
   for (const k in f.cd) f.cd[k] -= dt;
   if (f.gun) gunStep(f, dt);
-  const t = nearestEnemy(f);
+  const t = nearestEnemy(f), seek = t ? null : nearestEnemy(f, domainsOf(f), Infinity, true);
   const enemies = fighters.some(o => active(o) && o.team !== f.team);
-  if (!t && (enemies || !Object.values(f.ammoW).some(a => a > 0))) {
+  if (!t && !seek && (enemies || !Object.values(f.ammoW).some(a => a > 0))) {
     f.retired = true; f.rearming = true; f.rstate = 'inbound'; f.wp = 0; f.gun = null; f.evading = false;
     addLog(f, `${D.name} sin munición útil: vuelve a la base aérea a rearmarse`, '');
     return;
   }
-  let desired = t ? Math.atan2(t.y - f.y, t.x - f.x) : Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
+  let desired = t ? Math.atan2(t.y - f.y, t.x - f.x) : seek ? Math.atan2(seek.y - f.y, seek.x - f.x) : Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x);
   let cruise = !t ? D.runSpeed : dom(t) === 'air' ? D.speed : D.runSpeed;
   const toC = Math.atan2(MAP.H / 2 - f.y, MAP.W / 2 - f.x), corner = D.cornerSpeed;
   const omega = Math.min(D.gLimit * 9.81 / corner, D.maxTurn), turnR = corner / omega;
@@ -1124,7 +1187,7 @@ function thinkJet(f, dt) {
     let best = null, bs = 0, bkey = null;
     for (const o of fighters) {
       if (!active(o) || o.team === f.team || dom(o) !== 'ground') continue;
-      if (Math.hypot(o.x - f.x, o.y - f.y) > W.jdam.range) continue;
+      if (Math.hypot(o.x - f.x, o.y - f.y) > W.jdam.range || !canSee(f, o)) continue;
       if (Math.abs(angDiff(Math.atan2(o.y - f.y, o.x - f.x), f.heading)) > 0.5) continue;
       const key = o.def.heavy && f.ammoW.jdam > 0 ? 'jdam' : f.ammoW.sdb > 0 ? 'sdb' : f.ammoW.jdam > 0 ? 'jdam' : null;
       if (!key) continue;
@@ -1380,6 +1443,7 @@ function generateMap() {
   buildTile(grassTile, GROUND.grass); buildTile(tiles.sand, GROUND.sand); buildTile(tiles.snow, GROUND.snow);
   grassPat = null; for (const k in pats) delete pats[k];
   buildWorld();
+  buildOcclusion();
   buildOverview();
 }
 function buildMap() { generateMap(); }
@@ -2793,6 +2857,7 @@ function renderRoster() {
       <dl><dt>Vida</dt><dd>${fmt(d.hp)} Mt<small>${fmtJ(d.hp)}</small></dd>
       <dt>Daño principal</dt><dd>${fmt(main.damage)} Mt<small>${fmtJ(main.damage)}</small></dd>
       <dt>Velocidad</dt><dd>${sp}</dd><dt>Ataque</dt><dd>${d.attackSpeed} m/s</dd>
+      <dt>Visión</dt><dd>${RANGE_TXT(d.sight)}<small>aviones ${RANGE_TXT(d.sightAir)}</small></dd>
       <dt>Alcance máx.</dt><dd>${RANGE_TXT(Math.max(...ws.map(w => w.reachV || 0)))}</dd>
       <dt>Ataca a</dt><dd>${TG(tg)}</dd><dt>Impactos de su igual</dt><dd>${hits.toLocaleString('es')}</dd></dl>
       ${d.loadouts ? `<p class="note">Carga según el enemigo: ${Object.values(d.loadouts).map(l => `${l.name} (${Object.entries(l.ammo).filter(([k, v]) => v > 0 && k !== 'gun').map(([k, v]) => `${v}× ${d.weapons[k].name}`).join(', ')})`).join(' · ')}</p>` : ''}
