@@ -49,6 +49,7 @@ Su fuerza se deduce de lo que el texto cuenta, no de números inflados. Ares, po
 1. Parte de la referencia real (ficha técnica del arma o vehículo, o el texto del mito).
 2. Escribe en un comentario junto a los números **de dónde sale cada uno** y su equivalente en julios.
 3. Calcula la tabla de "impactos para derribar" contra los demás personajes y revisa que no haya resultados absurdos.
+   **Imagina siempre cómo iría esa pelea en la vida real**, contra cada uno de los demás: cuánto duraría, qué haría cada uno, con qué ritmo golpea o dispara, cuántos golpes conectan de verdad y cuánto tarda en cansarse o recargar. Compara esa imagen con lo que sale en la simulación y corrige el **ritmo** (cadencia, descansos), no solo el daño y la vida. Ejemplo: un boxeador de élite tiene el daño y la resistencia correctos, pero 3 golpes por segundo sin fallar un solo golpe durante toda la pelea no ocurre en un ring.
 4. Si lo que pide el usuario **no cuadra con lo real**, díselo **antes de editar**, con el motivo y 2 o 3 opciones. Si insiste, hazlo y deja anotado que es una decisión suya.
 5. Comprueba que el juego compila y que una simulación corta funciona. Luego publica en el mismo enlace del artifact y sube los cambios a la rama de desarrollo.
 

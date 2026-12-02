@@ -217,7 +217,8 @@ const SPECIES = {
       punch: { name: 'Golpe de boxeo', damage: 0.0000000000001, reach: 0.9, windupDist: 0.22, strikeDist: 0.55, recoverDist: 0.4, lunge: 0.2,
         knock: 3.0, stun: 0.28, min: 0, max: 1.05, weight: 1, anim: 'punch' },
     },
-    ai: { keep: 0.85, tooClose: 0.45, cooldown: [0.04, 0.25] },
+    // ritmo real: un pesado lanza ~1 golpe por segundo y conecta limpio muy pocas veces; entre golpes se mueve y se cubre
+    ai: { keep: 0.85, tooClose: 0.45, cooldown: [0.5, 1.4] },
     draw: drawBoxer,
   },
   soldier: {
