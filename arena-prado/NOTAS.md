@@ -14,15 +14,17 @@
 | Aviones (F-22): vuelo, misiles, esquiva, señuelos | `function updateAir(`, `function thinkJet(`, `function stepMissile(` |
 | Helicóptero (Apache) | `function thinkHeli(`, `function heliRearm(` |
 | Cargas y rearme | `function pickLoadout(`, `function rearmStep(`, `const BASES` |
-| Mapas al azar (6 terrenos) | `const BIOMES`, `function generateMap(`, `function buildWorld(` |
-| Dibujo del mapa y bases | `function drawField(`, `function drawBase(`, `function buildOverview(` |
+| Mapa fijo "Valle de la Frontera" (bosque, granjas, río y ciudad, nieve, desierto) | `function buildWorld(`, `function placeBases(` |
+| Vida de edificios, vehículos y árboles; daños colaterales | `const DMG`, `function collateral(`, `function repairWorld(` |
+| Dibujo del mapa y bases | `function drawField(`, `function drawBase(`, `function drawDecor(`, `function buildOverview(` |
 | Sprites | `function drawHuman(`, `drawBoxer(`, `drawSoldier(`, `drawAres(`, `drawTank(`, `drawJetShape(`, `drawHeliShape(`, `drawAir(` |
 | Interfaz de teléfono (dock, hoja inferior, radar) | `function renderRoster(`, `function drawRadar(`, `function setSpeed(`, `function newMap(` |
 
 ## Reglas del juego que ya están decididas
 - Vida y daño en **megatones de TNT**; humano de 1.80 m como escala.
 - Cada arma declara a quién alcanza (`targets`: tierra o aire). Un avión posado cuenta como blanco de tierra, y uno que vuelve a la base sigue siendo blanco.
-- Los jets nunca salen del mapa (prioridad de no salir); cada bando tiene su base, colocada al azar en cada mapa.
+- Los jets nunca salen del mapa (prioridad de no salir). Un solo mapa fijo: Base Azul en la llanura del suroeste, Base Roja en el desierto del sureste.
+- El campo empieza intacto. Casi todo se destruye por explosiones (rocas y montañas no); reiniciar, vaciar o "Reconstruir" lo deja como nuevo.
 - Interfaz solo para teléfono. Sin cartel de victoria. Registro con mensajes repetidos agrupados (×N).
 - Ares se calcula desde sus hazañas del mito, no entra como referencia de la tabla.
 
