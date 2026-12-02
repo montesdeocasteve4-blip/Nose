@@ -73,9 +73,6 @@ canvas.placing{cursor:crosshair}
 .rbtn.small{width:54px;height:54px;background:radial-gradient(circle at 35% 30%,#7d6bc0,#4a3a86);border-color:#d7cdf3}
 .rbtn.small.on{border-color:var(--gold)}
 .rbtn.big{width:72px;height:72px;background:radial-gradient(circle at 35% 30%,#ff9a4a,#e0531c);box-shadow:0 0 18px rgba(255,120,40,.55)}
-.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;pointer-events:none;width:90%}
-.banner .big{font-family:var(--f-display);font-size:clamp(40px,8vw,80px);line-height:.95;text-shadow:0 4px 0 #3a1d00,0 0 24px rgba(0,0,0,.4)}
-.banner .small{font-weight:700;font-size:clamp(13px,2vw,18px);margin-top:8px;text-shadow:0 2px 4px rgba(0,0,0,.7)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:640px){
   .stage{height:62vh;min-height:380px;border-radius:14px}
@@ -142,7 +139,6 @@ label.check{display:flex;gap:8px;align-items:center;font-size:13px}
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <div class="hud">
-      <div class="banner" id="banner" hidden><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
     </div>
   </div>
   <div class="bottom">
@@ -355,7 +351,7 @@ function addPlacement(species, team, x, y, live = true) {
   if (live) {
     const f = makeFighter(p);
     fighters.push(f);
-    if (SIM.over) { SIM.over = false; document.getElementById('banner').hidden = true; }
+    SIM.over = false;
     addLog(f, `${f.def.name} entra al mapa (equipo ${f.team.name})`, '');
     if (f.def.warCry) warCry(f);
   }
@@ -371,7 +367,6 @@ function resetMatch() {
   fighters = placements.map(makeFighter);
   effects = []; bullets = []; craters = [];
   SIM.time = 0; SIM.over = false; SIM.overT = 0;
-  document.getElementById('banner').hidden = true;
   document.getElementById('log').innerHTML = '';
   if (fighters.length) addLog(null, 'Comienza el combate', '');
   for (const f of fighters) if (f.def.warCry) warCry(f);
@@ -969,15 +964,8 @@ function throwSpear(f, a) {
   addLog(f, `${f.def.name} arroja su dory al ${t.def.name}`, '');
 }
 
-function endMatch(teamKey) {
-  SIM.over = true; SIM.overT = 0;
-  const T = TEAMS[teamKey];
-  document.getElementById('bannerBig').textContent = T ? `¡Gana ${T.name}!` : 'Empate';
-  const left = fighters.filter(f => active(f) && f.team.key === teamKey).map(f => f.def.name);
-  document.getElementById('bannerSmall').textContent = T ? `En pie: ${left.join(', ')} · ${SIM.time.toFixed(2)} s` : 'Nadie puede seguir combatiendo';
-  document.getElementById('banner').hidden = false;
-  addLog(null, T ? `Victoria del equipo ${T.name}` : 'Empate', '');
-}
+/* el combate termina en silencio: no hay cartel ni mensaje de victoria */
+function endMatch() { SIM.over = true; SIM.overT = 0; }
 
 function addLog(f, text, dmg, miss) {
   const ul = document.getElementById('log');
@@ -1814,7 +1802,7 @@ document.getElementById('eraseBtn').onclick = () => setTool(ui.tool === 'erase' 
 document.getElementById('moveBtn').onclick = () => setTool(null);
 document.getElementById('clearBtn').onclick = () => {
   placements = []; fighters = []; bullets = []; effects = []; craters = []; SIM.time = 0; document.getElementById('log').innerHTML = '';
-  SIM.over = false; document.getElementById('banner').hidden = true; addLog(null, 'Mapa vaciado', '');
+  SIM.over = false; addLog(null, 'Mapa vaciado', '');
 };
 
 function placeAt(px, py) {
