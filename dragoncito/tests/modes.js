@@ -1,7 +1,7 @@
 // Every place you can travel to is loaded in a fresh page, simulated and drawn for a while; any error fails the test.
 const { open } = require('./lib');
 (async () => {
-  const places = process.argv[2] ? process.argv[2].split(',') : ['hub', 'incursion', 'incops', 'endless', 'city', 'school', 'fairy', 'temple', 'forest', 'ice', 'desert', 'mount', 'jester', 'olympus', 'cenit', 'pirate', 'ninja', 'rival', 'tomorrow', 'wild', 'v2bosque', 'v2faro', 'v2pirata', 'v2abismo', 'v2montana', 'v2templo', 'v2volcan', 'gdungeon'];
+  const places = process.argv[2] ? process.argv[2].split(',') : ['hub', 'incursion', 'incops', 'endless', 'city', 'school', 'fairy', 'temple', 'forest', 'ice', 'desert', 'mount', 'jester', 'olympus', 'cenit', 'pirate', 'ninja', 'rival', 'tomorrow', 'wild', 'v2bosque', 'v2faro', 'v2pirata', 'v2abismo', 'v2montana', 'v2templo', 'v2volcan', 'v2tren', 'gdungeon'];
   const out = []; let total = 0;
   for (const to of places) {
     const { browser, page, errors } = await open();

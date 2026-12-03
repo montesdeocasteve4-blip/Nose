@@ -8,7 +8,8 @@
     { id: 'v2abismo', name: 'El Abismo del Leviatán', at: [700, 612], d: 'El fondo del mar bajo la ruta de los barcos. Se nada con inercia, el fuego se vuelve vapor hirviente y las fumarolas del suelo lo recargan.' },
     { id: 'v2montana', name: 'La Montaña del Abominable', at: [872, 498], d: 'Sales del mar al pie de una montaña de roca y la subes a saltos, de repisa en repisa. Las cabras monteses defienden cada roca, y arriba hay una cueva.' },
     { id: 'v2templo', name: 'El Templo Shaolin', at: [906, 432], d: 'En la cima, sobre un mar de nubes, un templo de muros rojos. Los monjes entrenan en sus patios y, frente al Salón de los Mil Budas, medita el maestro.' },
-    { id: 'v2volcan', name: 'El Volcán', at: [868, 318], d: 'Al norte de los Montes del Este, un volcán gigante que lleva siglos dormido. Un puente de piedra cruza un río de lava hasta la explanada a sus pies, junto a un lago de lava.' }
+    { id: 'v2volcan', name: 'El Volcán', at: [868, 318], d: 'Al norte de los Montes del Este, un volcán gigante que lleva siglos dormido. Un puente de piedra cruza un río de lava hasta la explanada a sus pies, junto a un lago de lava.' },
+    { id: 'v2tren', name: 'El Expreso Real', at: [772, 284], d: 'Un tren de lujo de los de antes que cruza el reino sin detenerse nunca. Se camina por los techos de sus vagones y se baja a sus pasillos: mirador, restaurante, salón y coche cama.' }
   ];
   const V2M_W = 1000, V2M_H = 760;
   let v2mBase = null, v2mSel = null, v2mPts = null, v2mIsl = null;
@@ -116,6 +117,11 @@
       g.strokeStyle = '#3a3024'; g.lineWidth = .6; g.beginPath(); g.moveTo(x - 40, y + 2); g.lineTo(x - 11, y - 30); g.lineTo(x + 11, y - 30); g.lineTo(x + 40, y + 2); g.stroke();
       for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(${92 - k * 6},${84 - k * 6},${80 - k * 6},${.55 - k * .08})`; g.beginPath(); g.arc(x + 4 + k * 5 + Math.sin(k) * 2, y - 38 - k * 8, 5 + k * 2.2, 0, 7); g.fill(); }
       g.restore(); v2mLabel(g, 'VOLCÁN', x, y + 16, 12, { sp: 4, col: '#6a2a14' }); }
+    { const [x, y] = P.v2tren; g.save(); // the railway of the Expreso Real, and its locomotive
+      const pts = [[848, 312], [812, 300], [x, y], [736, 270], [690, 262]]; g.strokeStyle = '#3a3024'; g.lineWidth = 1; for (const o of [-1.6, 1.6]) { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + o) : g.moveTo(a, b + o)); g.stroke(); }
+      g.lineWidth = 1.2; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, e] = pts[i + 1], n = Math.round(Math.hypot(c - a, e - b) / 5); for (let k = 0; k <= n; k++) { const px = a + (c - a) * k / n, py = b + (e - b) * k / n; g.beginPath(); g.moveTo(px, py - 3); g.lineTo(px, py + 3); g.stroke(); } }
+      g.translate(x + 18, y - 4); g.fillStyle = '#1b2752'; g.fillRect(-26, -5, 12, 6); g.fillRect(-12, -5, 12, 6); g.fillStyle = '#16181c'; g.fillRect(2, -6, 14, 7); g.fillRect(12, -10, 3, 5); g.fillStyle = '#a8302a'; g.fillRect(15, -1, 3, 2);
+      g.fillStyle = 'rgba(110,104,100,.55)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(12 - k * 6, -13 - k * 2, 2.5 + k, 0, 7); g.fill(); } g.restore(); }
     v2mLabel(g, 'VALDORIA', 168, 470, 22, { sp: 7, bold: true, it: false, col: '#3a2c1c' });
     v2mLabel(g, 'Reino de', 168, 451, 12, { sp: 2 });
     v2mLabel(g, 'MAR DE LAS BRUMAS', 548, 440, 15, { sp: 6, col: '#1e3a58', rot: -.08 });
@@ -197,6 +203,14 @@
       for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${120 - k * 6},${110 - k * 6},${108 - k * 6},${.5 - k * .05})`; g.beginPath(); g.arc(146 + k * 9 + Math.sin(k) * 3, 36 - k * 6, 7 + k * 2.6, 0, 7); g.fill(); }
       g.fillStyle = '#3a2e2a'; for (const [x, w] of [[40, 30], [230, 26]]) { g.beginPath(); g.moveTo(x - w, H); g.lineTo(x, 120); g.lineTo(x + w, H); g.fill(); }
       g.strokeStyle = '#1c1412'; g.lineWidth = 2; for (const x of [58, 214, 246]) { g.beginPath(); g.moveTo(x, 146); g.lineTo(x + 1, 126); g.moveTo(x + 1, 132); g.lineTo(x + 6, 127); g.stroke(); }
+    } else if (id === 'v2tren') {
+      sky('#6a9ad0', '#f6dcaa'); g.fillStyle = 'rgba(255,248,215,.9)'; g.beginPath(); g.arc(222, 30, 11, 0, 7); g.fill();
+      hill(84, 7, .025, '#98aac6', 1); hill(100, 5, .035, '#86a676', 3); hill(112, 3, .05, '#6e9258', 5);
+      g.fillStyle = '#7e7264'; g.fillRect(0, 132, W, 8); g.fillStyle = '#c0c4ca'; g.fillRect(0, 131, W, 2); g.fillStyle = '#76984e'; g.fillRect(0, 140, W, 10);
+      for (let k = 0; k < 3; k++) { const x0 = 6 + k * 62; g.fillStyle = '#4e4e56'; g.fillRect(x0, 98, 58, 6); g.fillStyle = '#1b2752'; g.fillRect(x0, 104, 58, 24); g.fillStyle = '#d4b05a'; g.fillRect(x0, 104, 58, 1); g.fillRect(x0, 126, 58, 1); for (let w = 0; w < 4; w++) { g.fillStyle = '#ffe2a0'; g.fillRect(x0 + 5 + w * 13, 108, 8, 8); } g.fillStyle = '#111'; for (const wx of [x0 + 10, x0 + 48]) { g.beginPath(); g.arc(wx, 130, 3.5, 0, 7); g.fill(); } }
+      g.fillStyle = '#16181c'; g.fillRect(192, 100, 18, 28); g.fillRect(210, 106, 46, 20); g.fillRect(244, 92, 7, 14); g.fillStyle = '#a8302a'; g.fillRect(254, 122, 8, 4); g.fillStyle = '#b8903a'; g.beginPath(); g.ellipse(228, 106, 5, 4, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#8a2018'; for (const wx of [216, 230, 244]) { g.beginPath(); g.arc(wx, 127, 6, 0, 7); g.fill(); } g.fillStyle = '#111'; g.beginPath(); g.arc(200, 130, 3.5, 0, 7); g.fill();
+      for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${90 + k * 14},${88 + k * 14},${92 + k * 14},${.6 - k * .07})`; g.beginPath(); g.arc(244 - k * 16, 86 - k * 3, 5 + k * 2.2, 0, 7); g.fill(); }
     } else if (id === 'v2montana') {
       sky('#8ab0c8', '#e8e0cc'); g.fillStyle = '#9aa4ac'; g.beginPath(); g.moveTo(0, 90); g.lineTo(60, 52); g.lineTo(96, 70); g.lineTo(150, 14); g.lineTo(206, 62); g.lineTo(240, 48); g.lineTo(W, 80); g.lineTo(W, H); g.lineTo(0, H); g.fill();
       g.fillStyle = '#7a7268'; g.beginPath(); g.moveTo(150, 14); g.lineTo(206, 62); g.lineTo(180, 66); g.lineTo(162, 40); g.fill(); g.fillStyle = '#1e1a16'; g.beginPath(); g.ellipse(150, 34, 8, 6, 0, Math.PI, 0); g.lineTo(158, 38); g.lineTo(142, 38); g.fill();
