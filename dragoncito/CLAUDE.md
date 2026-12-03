@@ -1,9 +1,27 @@
 # Dragoncito de Mazmorra · reglas del proyecto
+(Todo el juego vive en la carpeta `dragoncito/`: `src/`, `tools/`, `tests/`, `.bitacora/`.)
 
-- El juego completo está en `dragoncito/index.html` (un solo archivo, recuperado del artifact publicado). Edítalo directamente con cambios precisos; lee solo la parte que necesites (busca con grep).
-- Todo el código del juego comparte un solo ámbito: no repitas nombres de funciones o constantes; cada mapa nuevo usa su propio prefijo.
-- Nunca termines un comentario `//` en una línea que tenga código después.
-- Antes de guardar, comprueba que el juego carga sin errores en el navegador (Playwright, una captura como mucho).
-- Después de cada cambio: commit y **push siempre** a la rama de la sesión, para que nada se pierda al cambiar de contenedor. Termina el mensaje con las líneas de coautoría que indique el sistema.
-- "Publica" = actualizar el artifact existente del juego (https://claude.ai/artifact/GZgEj3df9ACudptWqLoLTX) con `dragoncito/index.html`; nunca crear otro artifact. No publiques si el usuario no lo pide.
+## REGLA OBLIGATORIA: menú de modos (por submenús)
+`dragoncito/.bitacora/` tiene 5 subcarpetas. El menú principal es fijo y NO se lee nada para mostrarlo:
+1. Mazmorra: mercader, taller, oleadas (incursiones), Arena y sus boss/eventos (`.bitacora/mazmorra/`)
+2. Viajes: todos los mapas de viajes (`.bitacora/viajes/`)
+3. Viajes 2.0: mapas y panel de Viajes 2.0 (`.bitacora/viajes2/`)
+4. Pueblo: compañeros, misiones y mazmorras (`.bitacora/pueblo/`)
+5. Extra: lo que ya casi no se edita o está menos trabajado (`.bitacora/extra/`)
+Cada vez que el usuario inicie una sesión, o escriba `menu`:
+1. Muestra esa lista numerada (nunca tablas con `|`) y pregunta cuál submenú quiere. No leas nada antes. Espera la respuesta.
+2. Al elegir, lee ÚNICAMENTE la carpeta de ese submenú (solo la línea `Estado:` de cada archivo, p. ej. `grep -m1 Estado: carpeta/*.md`). Muestra los modos numerados con su estado y una frase de lo que falta, y pregunta cuál avanzar. Espera la respuesta.
+3. Al elegir el modo: trabaja solo en él; lee su archivo y únicamente el código que necesites de `src/`. Nunca leas otros submenús.
+Si el usuario cambia a otro modo o submenú (o escribe `menu`) después de trabajar en uno, usa primero la skill `guardar` para el modo anterior y luego continúa.
+Cuando el usuario escriba `/guardar`, usa la skill `guardar`.
+Cuando el usuario escriba `/test` (o `Test`), usa la skill `test`.
+
+## Cómo trabajar (breve)
 - Responde en español, corto, sin repetir frases.
+- Edita `dragoncito/src/` (nunca `index.html` a mano). Compila y revisa: `node tools/build.js && node tools/check.js`; pruebas de humo: `node tests/run.js` (desde `dragoncito/`).
+- Todo `src/*.js` comparte un solo ámbito: ningún nombre repetido, y no uses `let`/`const` antes de declararlos. Cada mapa nuevo con su propio prefijo.
+- Nunca termines un comentario `//` en una línea que tenga código después.
+- Después de cada cambio: commit y **push siempre** a la rama de la sesión (si no, se pierde al cambiar de contenedor). Termina el mensaje con las líneas de coautoría que indique el sistema.
+- NO publiques el juego a menos que el usuario lo pida explícitamente.
+- "Publica" = actualizar el artifact existente del juego (https://claude.ai/artifact/GZgEj3df9ACudptWqLoLTX) con `dragoncito/index.html`; nunca crear otro artifact. (La skill `publica` de la raíz es de Tu vs Mi, no de este juego.)
+- Ahorra tokens: pocas capturas, lectura precisa de código, sin resúmenes largos.
