@@ -1,5 +1,5 @@
 # 38 · Viajes 2.0: El Expreso Real · tren antiguo de noche con historia y peligros
-Estado: 🟡 Jugable de principio a fin (té → apagón → puentes/sombra → caldera → Estación del Alba); sin publicar esta versión; sin probar a mano
+Estado: 🟡 Jugable de principio a fin (té → apagón → puentes/sombra → caldera → Estación del Alba); publicado (v538); sin probar a mano
 Código: src/33am_v2tren.js (prefijo tn; id 'v2tren'); entrada, vía en el atlas y viñeta en src/33c_viajes2.js; prueba en tests/modes.js
 Hecho:
 - Tren viejo visto de lado (estilo Valdoria). Techos filas 7-9, pasillos filas 12-15 (más anchos). Se sube/baja por escaleras entre vagones, la del balcón y escotillas en el centro de cada vagón (cols 14, 40, 62, 94).
