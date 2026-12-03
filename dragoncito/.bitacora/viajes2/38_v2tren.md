@@ -1,5 +1,5 @@
 # 38 · Viajes 2.0: El Expreso Real · tren de lujo en marcha
-Estado: 🟡 Primera versión para ver cómo queda (sin jefe ni enemigos); publicado; sin probar a mano
+Estado: 🟡 Primera versión para ver cómo queda (sin jefe ni enemigos); publicado v536; sin probar a mano
 Código: src/33am_v2tren.js (prefijo tn; id 'v2tren'); entrada, dibujo en el atlas y viñeta en src/33c_viajes2.js; prueba en tests/modes.js
 Hecho:
 - Tren visto de lado como las casas de Valdoria: techo arriba (se camina, filas 8-9) y costado abajo. Siempre va a la derecha: el paisaje pasa con parallax (montañas, colinas con pueblos, castillo y molinos, árboles, postes de telégrafo, vía, cercas), ruedas y bielas girando, humo y vapor, viento, traqueteo y silbato.
