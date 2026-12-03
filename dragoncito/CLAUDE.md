@@ -23,5 +23,5 @@ Cuando el usuario escriba `/test` (o `Test`), usa la skill `test`.
 - Nunca termines un comentario `//` en una línea que tenga código después.
 - Después de cada cambio: commit y **push siempre** a la rama de la sesión (si no, se pierde al cambiar de contenedor). Termina el mensaje con las líneas de coautoría que indique el sistema.
 - NO publiques el juego a menos que el usuario lo pida explícitamente.
-- "Publica" = actualizar el artifact existente del juego (https://claude.ai/artifact/GZgEj3df9ACudptWqLoLTX) con `dragoncito/index.html`; nunca crear otro artifact. (La skill `publica` de la raíz es de Tu vs Mi, no de este juego.)
+- "Publica" = usa la skill `publica`: actualiza el artifact existente del juego (https://claude.ai/artifact/GZgEj3df9ACudptWqLoLTX) con `dragoncito/index.html` y `force: true`, sobrescribiendo SIEMPRE la versión anterior (autorizado por el usuario de forma permanente); nunca crear otro artifact.
 - Ahorra tokens: pocas capturas, lectura precisa de código, sin resúmenes largos.
