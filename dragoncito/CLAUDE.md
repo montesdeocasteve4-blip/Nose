@@ -25,3 +25,6 @@ Cuando el usuario escriba `/test` (o `Test`), usa la skill `test`.
 - NO publiques el juego a menos que el usuario lo pida explícitamente.
 - "Publica" = usa la skill `publica`: actualiza el artifact existente del juego (https://claude.ai/artifact/GZgEj3df9ACudptWqLoLTX) con `dragoncito/index.html` y `force: true`, sobrescribiendo SIEMPRE la versión anterior (autorizado por el usuario de forma permanente); nunca crear otro artifact.
 - Ahorra tokens: pocas capturas, lectura precisa de código, sin resúmenes largos.
+- Lee solo las partes del código que necesitas (búsqueda por nombre de función o rango de líneas, nunca archivos completos) y léelas con atención una sola vez.
+- No hagas pruebas innecesarias: revisa el código leyendo y cambia lo puntual. Prueba (o captura) solo cuando el cambio sea difícil de verificar leyendo; basta `node tools/check.js` en cambios pequeños.
+- No repitas código ni texto que ya está en la conversación.
