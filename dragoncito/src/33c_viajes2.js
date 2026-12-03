@@ -9,7 +9,7 @@
     { id: 'v2montana', name: 'La Montaña del Abominable', at: [872, 498], d: 'Sales del mar al pie de una montaña de roca y la subes a saltos, de repisa en repisa. Las cabras monteses defienden cada roca, y arriba hay una cueva.' },
     { id: 'v2templo', name: 'El Templo Shaolin', at: [906, 432], d: 'En la cima, sobre un mar de nubes, un templo de muros rojos. Los monjes entrenan en sus patios y, frente al Salón de los Mil Budas, medita el maestro.' },
     { id: 'v2volcan', name: 'El Volcán', at: [868, 318], d: 'Al norte de los Montes del Este, un volcán gigante que lleva siglos dormido. Un puente de piedra cruza un río de lava hasta la explanada a sus pies, junto a un lago de lava.' },
-    { id: 'v2tren', name: 'El Expreso Real', at: [772, 284], d: 'Un tren de lujo de los de antes que cruza el reino sin detenerse nunca. Se camina por los techos de sus vagones y se baja a sus pasillos: mirador, restaurante, salón y coche cama.' }
+    { id: 'v2tren', name: 'El Expreso Real', at: [904, 238], d: 'Un tren muy viejo que cruza el reino de noche sin detenerse nunca. Nadie sabe quién lo conduce. Se camina por los techos de sus vagones y se baja a sus pasillos, alumbrados por lámparas de aceite.' }
   ];
   const V2M_W = 1000, V2M_H = 760;
   let v2mBase = null, v2mSel = null, v2mPts = null, v2mIsl = null;
@@ -118,9 +118,9 @@
       for (let k = 0; k < 5; k++) { g.fillStyle = `rgba(${92 - k * 6},${84 - k * 6},${80 - k * 6},${.55 - k * .08})`; g.beginPath(); g.arc(x + 4 + k * 5 + Math.sin(k) * 2, y - 38 - k * 8, 5 + k * 2.2, 0, 7); g.fill(); }
       g.restore(); v2mLabel(g, 'VOLCÁN', x, y + 16, 12, { sp: 4, col: '#6a2a14' }); }
     { const [x, y] = P.v2tren; g.save(); // the railway of the Expreso Real, and its locomotive
-      const pts = [[848, 312], [812, 300], [x, y], [736, 270], [690, 262]]; g.strokeStyle = '#3a3024'; g.lineWidth = 1; for (const o of [-1.6, 1.6]) { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + o) : g.moveTo(a, b + o)); g.stroke(); }
+      const pts = [[850, 306], [872, 276], [x, y], [934, 204], [962, 184]]; g.strokeStyle = '#3a3024'; g.lineWidth = 1; for (const o of [-1.6, 1.6]) { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + o) : g.moveTo(a, b + o)); g.stroke(); }
       g.lineWidth = 1.2; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, e] = pts[i + 1], n = Math.round(Math.hypot(c - a, e - b) / 5); for (let k = 0; k <= n; k++) { const px = a + (c - a) * k / n, py = b + (e - b) * k / n; g.beginPath(); g.moveTo(px, py - 3); g.lineTo(px, py + 3); g.stroke(); } }
-      g.translate(x + 18, y - 4); g.fillStyle = '#1b2752'; g.fillRect(-26, -5, 12, 6); g.fillRect(-12, -5, 12, 6); g.fillStyle = '#16181c'; g.fillRect(2, -6, 14, 7); g.fillRect(12, -10, 3, 5); g.fillStyle = '#a8302a'; g.fillRect(15, -1, 3, 2);
+      g.translate(x + 18, y - 4); g.fillStyle = '#4a1e16'; g.fillRect(-26, -5, 12, 6); g.fillRect(-12, -5, 12, 6); g.fillStyle = '#16181c'; g.fillRect(2, -6, 14, 7); g.fillRect(12, -10, 3, 5); g.fillStyle = '#a8302a'; g.fillRect(15, -1, 3, 2);
       g.fillStyle = 'rgba(110,104,100,.55)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(12 - k * 6, -13 - k * 2, 2.5 + k, 0, 7); g.fill(); } g.restore(); }
     v2mLabel(g, 'VALDORIA', 168, 470, 22, { sp: 7, bold: true, it: false, col: '#3a2c1c' });
     v2mLabel(g, 'Reino de', 168, 451, 12, { sp: 2 });
@@ -204,13 +204,16 @@
       g.fillStyle = '#3a2e2a'; for (const [x, w] of [[40, 30], [230, 26]]) { g.beginPath(); g.moveTo(x - w, H); g.lineTo(x, 120); g.lineTo(x + w, H); g.fill(); }
       g.strokeStyle = '#1c1412'; g.lineWidth = 2; for (const x of [58, 214, 246]) { g.beginPath(); g.moveTo(x, 146); g.lineTo(x + 1, 126); g.moveTo(x + 1, 132); g.lineTo(x + 6, 127); g.stroke(); }
     } else if (id === 'v2tren') {
-      sky('#6a9ad0', '#f6dcaa'); g.fillStyle = 'rgba(255,248,215,.9)'; g.beginPath(); g.arc(222, 30, 11, 0, 7); g.fill();
-      hill(84, 7, .025, '#98aac6', 1); hill(100, 5, .035, '#86a676', 3); hill(112, 3, .05, '#6e9258', 5);
-      g.fillStyle = '#7e7264'; g.fillRect(0, 132, W, 8); g.fillStyle = '#c0c4ca'; g.fillRect(0, 131, W, 2); g.fillStyle = '#76984e'; g.fillRect(0, 140, W, 10);
-      for (let k = 0; k < 3; k++) { const x0 = 6 + k * 62; g.fillStyle = '#4e4e56'; g.fillRect(x0, 98, 58, 6); g.fillStyle = '#1b2752'; g.fillRect(x0, 104, 58, 24); g.fillStyle = '#d4b05a'; g.fillRect(x0, 104, 58, 1); g.fillRect(x0, 126, 58, 1); for (let w = 0; w < 4; w++) { g.fillStyle = '#ffe2a0'; g.fillRect(x0 + 5 + w * 13, 108, 8, 8); } g.fillStyle = '#111'; for (const wx of [x0 + 10, x0 + 48]) { g.beginPath(); g.arc(wx, 130, 3.5, 0, 7); g.fill(); } }
-      g.fillStyle = '#16181c'; g.fillRect(192, 100, 18, 28); g.fillRect(210, 106, 46, 20); g.fillRect(244, 92, 7, 14); g.fillStyle = '#a8302a'; g.fillRect(254, 122, 8, 4); g.fillStyle = '#b8903a'; g.beginPath(); g.ellipse(228, 106, 5, 4, 0, Math.PI, 0); g.fill();
-      g.fillStyle = '#8a2018'; for (const wx of [216, 230, 244]) { g.beginPath(); g.arc(wx, 127, 6, 0, 7); g.fill(); } g.fillStyle = '#111'; g.beginPath(); g.arc(200, 130, 3.5, 0, 7); g.fill();
-      for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${90 + k * 14},${88 + k * 14},${92 + k * 14},${.6 - k * .07})`; g.beginPath(); g.arc(244 - k * 16, 86 - k * 3, 5 + k * 2.2, 0, 7); g.fill(); }
+      sky('#04060e', '#1c2440'); g.fillStyle = '#e8ecf4'; g.beginPath(); g.arc(222, 28, 10, 0, 7); g.fill(); g.fillStyle = 'rgba(220,228,255,.6)'; for (let k = 0; k < 40; k++) g.fillRect(v2mHash(k, 71) * W, v2mHash(71, k) * 70, 1, 1);
+      g.fillStyle = 'rgba(26,32,52,.9)'; for (const [x, y] of [[60, 30], [190, 36], [240, 24]]) { g.beginPath(); g.ellipse(x, y, 40, 9, 0, 0, 7); g.fill(); }
+      hill(84, 7, .025, '#141a2c', 1); hill(100, 5, .035, '#0e1320', 3); hill(114, 3, .05, '#0b0f18', 5);
+      g.fillStyle = '#080b12'; g.fillRect(30, 72, 10, 22); g.fillStyle = '#d89a48'; g.fillRect(34, 78, 2, 3);
+      g.fillStyle = '#1e1e22'; g.fillRect(0, 132, W, 8); g.fillStyle = '#a8b0c4'; g.fillRect(0, 131, W, 1); g.fillStyle = '#080b09'; g.fillRect(0, 140, W, 10);
+      for (let k = 0; k < 3; k++) { const x0 = 6 + k * 62; g.fillStyle = '#26272e'; g.fillRect(x0, 98, 58, 6); g.fillStyle = '#3a1612'; g.fillRect(x0, 104, 58, 24); g.fillStyle = '#8f7646'; g.fillRect(x0, 104, 58, 1); g.fillRect(x0, 126, 58, 1); for (let w = 0; w < 4; w++) { g.fillStyle = (k + w) % 3 ? '#c89048' : '#1c2232'; g.fillRect(x0 + 5 + w * 13, 108, 8, 8); } g.fillStyle = '#111'; for (const wx of [x0 + 10, x0 + 48]) { g.beginPath(); g.arc(wx, 130, 3.5, 0, 7); g.fill(); } }
+      g.fillStyle = '#100c0a'; g.fillRect(192, 100, 18, 28); g.fillRect(210, 106, 46, 20); g.beginPath(); g.moveTo(246, 104); g.lineTo(240, 88); g.lineTo(256, 88); g.lineTo(250, 104); g.fill(); g.fillStyle = '#ffe6a0'; g.fillRect(256, 100, 3, 5);
+      g.fillStyle = 'rgba(255,236,180,.18)'; g.beginPath(); g.moveTo(259, 102); g.lineTo(W, 88); g.lineTo(W, 122); g.fill();
+      g.fillStyle = '#3e1410'; for (const wx of [216, 230, 244]) { g.beginPath(); g.arc(wx, 127, 6, 0, 7); g.fill(); }
+      for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${34 + k * 8},${36 + k * 8},${46 + k * 9},${.7 - k * .08})`; g.beginPath(); g.arc(248 - k * 16, 82 - k * 3, 5 + k * 2.2, 0, 7); g.fill(); }
     } else if (id === 'v2montana') {
       sky('#8ab0c8', '#e8e0cc'); g.fillStyle = '#9aa4ac'; g.beginPath(); g.moveTo(0, 90); g.lineTo(60, 52); g.lineTo(96, 70); g.lineTo(150, 14); g.lineTo(206, 62); g.lineTo(240, 48); g.lineTo(W, 80); g.lineTo(W, H); g.lineTo(0, H); g.fill();
       g.fillStyle = '#7a7268'; g.beginPath(); g.moveTo(150, 14); g.lineTo(206, 62); g.lineTo(180, 66); g.lineTo(162, 40); g.fill(); g.fillStyle = '#1e1a16'; g.beginPath(); g.ellipse(150, 34, 8, 6, 0, Math.PI, 0); g.lineTo(158, 38); g.lineTo(142, 38); g.fill();
