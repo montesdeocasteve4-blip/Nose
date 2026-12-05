@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CONSTANTE</title>
+<style>
+:root{--bg:#07070d;--panel:#0e0f1a;--linea:#2a2d44;--txt:#dfe3f5;--dim:#7b80a3;--tinta:#e8e4d0;
+--energia:#ffc857;--materia:#7dffb0;--estructura:#b69cff;--exotico:#ff7aa8;--rareza:#ff9f5a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:none;touch-action:manipulation}
+#app{height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--linea);padding-bottom:6px}
+header b{letter-spacing:.3em;font-weight:400;color:var(--tinta)}
+#datos{color:var(--energia)}
+.aviso{font-size:10px;color:var(--dim);margin:4px 0}
+.tabs{display:flex;gap:8px;margin:6px 0}
+.tabs button{flex:1}
+button{background:var(--panel);color:var(--txt);border:1px solid var(--linea);border-radius:10px;padding:12px;font:inherit;min-height:48px}
+button:active{background:#1a1c2e}
+button.on{border-color:var(--tinta);color:var(--tinta)}
+button.main{border-color:var(--tinta);color:var(--tinta);font-size:17px;letter-spacing:.1em;min-height:56px}
+button:disabled{opacity:.4}
+.vista{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.hid{display:none!important}
+.meta{border:1px solid var(--linea);border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:8px}
+.barra{height:4px;background:var(--linea);border-radius:2px;margin-top:4px}
+.barra i{display:block;height:100%;background:var(--tinta);border-radius:2px}
+.ley{display:grid;grid-template-columns:78px 52px 1fr 52px;gap:6px;align-items:center;margin-bottom:6px}
+.ley span.v{text-align:center;font-size:18px;color:var(--tinta)}
+.ley button{padding:0;min-height:52px;font-size:22px}
+.ley label{font-size:13px}
+.ley small{display:block;color:var(--dim);font-size:10px}
+canvas{width:100%;height:150px;border:1px solid var(--linea);border-radius:10px;background:#05050a;display:block;margin:8px 0}
+.fila{display:flex;gap:8px;margin-bottom:8px}.fila button{flex:1}
+#res{border:1px solid var(--linea);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.chip{display:inline-block;border:1px solid;border-radius:20px;padding:2px 9px;margin:2px 4px 2px 0;font-size:12px}
+.nuevo{background:#ffffff18}
+.fam{margin:10px 0 4px;font-size:12px;letter-spacing:.15em}
+.carta{border:1px solid var(--linea);border-left-width:4px;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.carta small{display:block;color:var(--dim);font-size:11px}
+.carta.no{opacity:.65}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border:1px solid var(--tinta);border-radius:10px;padding:10px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;max-width:496px;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>CONSTANTE</b><span id="datos">0 Datos</span></header>
+  <div class="aviso">Aviso: física ficticia. Ningún físico fue consultado, y ninguno aprobaría esto.</div>
+  <div class="tabs"><button id="tLab" class="on">Laboratorio</button><button id="tAlb">Álbum</button></div>
+
+  <div id="vLab" class="vista">
+    <div class="meta"><div id="metaTxt"></div><div class="barra"><i id="metaBar"></i></div><div id="metaBig" style="color:var(--dim);margin-top:4px"></div></div>
+    <div id="leyes"></div>
+    <canvas id="cv"></canvas>
+    <div id="fase" class="aviso" style="min-height:1.4em;font-size:12px"></div>
+    <div class="fila"><button class="main" id="go">LANZAR EXPERIMENTO</button></div>
+    <div class="fila"><button id="s1" class="on">1x</button><button id="s3">3x</button><button id="s9">9x</button><button id="skip">Saltar</button></div>
+    <div id="res" class="hid"></div>
+  </div>
+
+  <div id="vAlb" class="vista hid"></div>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{
+'use strict';
+const FAM={energia:['Energía','#ffc857'],materia:['Materia','#7dffb0'],estructura:['Estructura','#b69cff'],exotico:['Exóticos','#ff7aa8'],rareza:['Rarezas','#ff9f5a']};
+// Fenómenos: regla determinista sobre g (gravedad), e (expansión), n (energía), todos 0..10
+const PH=[
+ {id:'plasma',f:'energia',n:'Sopa de plasma',r:1,t:.08,k:(g,e,n)=>n>=3,h:'Hace falta calor. Mucho. Como un lunes.'},
+ {id:'fotones',f:'energia',n:'Luz libre',r:1,t:.2,k:(g,e,n)=>n>=2&&e>=3,h:'La luz necesita espacio para escapar.'},
+ {id:'cmb',f:'energia',n:'Eco de microondas',r:2,t:.3,k:(g,e,n)=>e>=5&&n>=3&&g<=6,h:'Un susurro antiguo: mucho espacio, poca gravedad.'},
+ {id:'hidrogeno',f:'materia',n:'Hidrógeno',r:1,t:.22,k:(g,e,n)=>n>=2&&g<=8,h:'Lo más simple surge con poca energía, si no te pasas de gravedad.'},
+ {id:'helio',f:'materia',n:'Helio',r:2,t:.4,k:(g,e,n)=>n>=4&&g>=3&&g<=8,h:'Apretar un poco el hidrógeno, sin aplastarlo.'},
+ {id:'polvo',f:'materia',n:'Polvo estelar',r:2,t:.85,k:(g,e,n)=>n>=6&&g>=4,h:'Algo grande tuvo que explotar. Pide mucha energía.'},
+ {id:'nube',f:'estructura',n:'Nube de gas',r:1,t:.45,k:(g,e,n)=>g>=3&&e<=7&&n>=2,h:'La gravedad junta, pero la expansión no debe ganar.'},
+ {id:'estrella',f:'estructura',n:'Estrella',r:1,t:.6,k:(g,e,n)=>g>=5&&n>=4&&n<=9,h:'Gravedad firme, energía media-alta. Ni tanto ni tan poco.'},
+ {id:'galaxia',f:'estructura',n:'Galaxia',r:2,t:.75,k:(g,e,n)=>g>=4&&e>=3&&e<=7&&n>=3,h:'Las tres leyes en el término medio. El universo, civilizado.'},
+ {id:'cumulo',f:'estructura',n:'Cúmulo de galaxias',r:3,t:.9,k:(g,e,n)=>g>=6&&e>=4&&e<=8,h:'Mucha gravedad peleando contra bastante expansión.'},
+ {id:'pulsar',f:'exotico',n:'Púlsar',r:3,t:.7,k:(g,e,n)=>g>=7&&n>=7&&e<=4,h:'Gira como loco: gravedad y energía altas, el espacio quieto.'},
+ {id:'agujero',f:'exotico',n:'Agujero negro',r:3,t:.95,k:(g,e,n)=>g>=9&&n>=5,h:'Gravedad al límite. Lo demás es cuestión de tener algo que tragar.'},
+ {id:'vacio',f:'exotico',n:'Gran vacío',r:3,t:.5,k:(g,e,n)=>e>=9&&g<=3,h:'Estirar mucho, sujetar poco. Queda el vacío.'},
+ {id:'desgarro',f:'rareza',n:'Gran desgarro',r:4,t:.98,k:(g,e,n)=>e>=9&&g<=1&&n>=8,h:'Dicen que existe un extremo donde ni los átomos aguantan.'},
+ {id:'equilibrio',f:'rareza',n:'Equilibrio perfecto',r:4,t:.99,k:(g,e,n)=>g===e&&e===n&&n>=5,h:'Cuando todo pesa lo mismo, el universo se queda a admirarse.'}
+];
+const BYID={};PH.forEach(p=>BYID[p.id]=p);
+const REW={1:3,2:8,3:20,4:60};
+const outcome=(g,e,n)=>PH.filter(p=>p.k(g,e,n)).sort((a,b)=>a.t-b.t);
+const KEY='constante_v1';
+const DEF=()=>({v:1,datos:0,found:{},runs:0,law:{g:2,e:2,n:2},log:[],famPrize:{}});
+let S=DEF();
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&typeof r==='object'){S=Object.assign(DEF(),r);S.law=Object.assign({g:2,e:2,n:2},r.law)}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+load();
+const $=id=>document.getElementById(id);
+let toastT;function toast(t,ms=2800){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,ms)}
+
+// Leyes UI
+const LEYES=[['g','Gravedad','junta cosas'],['e','Expansión','separa cosas'],['n','Energía','calienta todo']];
+const ley=$('leyes');
+LEYES.forEach(([k,nm,sub])=>{
+  const d=document.createElement('div');d.className='ley';
+  d.innerHTML=`<label>${nm}<small>${sub}</small></label><button data-k="${k}" data-d="-1">−</button><span class="v" id="v_${k}"></span><button data-k="${k}" data-d="1">+</button>`;
+  // el span ocupa 1fr, pero el orden visual es: etiqueta, −, valor, +
+  ley.appendChild(d);
+});
+ley.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||running)return;
+  const k=b.dataset.k;S.law[k]=Math.max(0,Math.min(10,S.law[k]+Number(b.dataset.d)));renderLeyes();save();
+});
+function renderLeyes(){LEYES.forEach(([k])=>$('v_'+k).textContent=S.law[k])}
+
+// Meta visible
+const METAS=[3,6,10,15];
+function renderMeta(){
+  const n=Object.keys(S.found).length,m=METAS.find(x=>x>n)||PH.length;
+  $('metaTxt').textContent=`Meta cercana: ${m} fenómenos (${n}/${m})`;
+  $('metaBar').style.width=Math.min(100,n/m*100)+'%';
+  $('metaBig').textContent=`Meta grande: completar el álbum (${n}/${PH.length} por ahora; vendrán más).`;
+  $('datos').textContent=S.datos+' Datos';
+}
+
+// Animación
+const cv=$('cv'),cx=cv.getContext('2d');let CW,CH;
+function sizeCv(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);CW=r.width;CH=r.height;cv.width=CW*d;cv.height=CH*d;cx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',sizeCv);
+let parts=[],running=false,prog=0,speed=1,res=[],cur=null,lastT=0,shown=0,flash=0;
+const BASE=9; // segundos a 1x
+function seedRand(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function initParts(g,e,n){
+  const R=seedRand(g*131+e*17+n*7+1);parts=[];
+  for(let i=0;i<110;i++){const a=R()*6.283,r=R()*6;parts.push({x:CW/2+Math.cos(a)*r,y:CH/2+Math.sin(a)*r,vx:Math.cos(a)*(.4+n*.25)*(.5+R()),vy:Math.sin(a)*(.4+n*.25)*(.5+R()),c:'#dfe3f5'})}
+}
+function stepParts(dt,law){
+  const cxm=CW/2,cym=CH/2;
+  parts.forEach(p=>{
+    const dx=p.x-cxm,dy=p.y-cym,d=Math.hypot(dx,dy)+8;
+    const ax=(dx/d)*law.e*6-(dx/d)*law.g*7*(60/d>1?1:60/d)*1.2;
+    const ay=(dy/d)*law.e*6-(dy/d)*law.g*7*(60/d>1?1:60/d)*1.2;
+    p.vx+=ax*dt;p.vy+=ay*dt;p.vx*=Math.pow(.6,dt);p.vy*=Math.pow(.6,dt);
+    p.x+=p.vx*dt*30;p.y+=p.vy*dt*30;
+    if(p.x<2||p.x>CW-2){p.vx*=-1;p.x=Math.max(2,Math.min(CW-2,p.x))}
+    if(p.y<2||p.y>CH-2){p.vy*=-1;p.y=Math.max(2,Math.min(CH-2,p.y))}
+  });
+}
+function drawCv(){
+  cx.fillStyle='#05050a';cx.fillRect(0,0,CW,CH);
+  parts.forEach(p=>{cx.fillStyle=p.c;cx.globalAlpha=.8;cx.fillRect(p.x-1,p.y-1,2,2)});
+  cx.globalAlpha=1;
+  if(flash>0&&cur){cx.strokeStyle=FAM[cur.f][1];cx.globalAlpha=flash;cx.lineWidth=1;cx.beginPath();cx.arc(CW/2,CH/2,(1-flash)*CH*.6+8,0,6.283);cx.stroke();cx.globalAlpha=1}
+  cx.fillStyle='#7b80a3';cx.fillRect(0,CH-2,CW*prog,2);
+}
+function start(){
+  if(running)return;
+  running=true;prog=0;shown=0;cur=null;flash=0;
+  const {g,e,n}=S.law;res=outcome(g,e,n);
+  sizeCv();initParts(g,e,n);
+  $('go').disabled=true;$('res').classList.add('hid');$('fase').textContent='Universo recién inflado. Mantén las manos fuera.';
+  lastT=performance.now();requestAnimationFrame(loop);
+}
+function loop(now){
+  if(!running)return;
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  prog=Math.min(1,prog+dt*speed/BASE);
+  for(let i=0;i<Math.max(1,Math.round(speed/3));i++)stepParts(dt*Math.min(speed,3)/Math.max(1,Math.round(speed/3)),S.law);
+  while(shown<res.length&&res[shown].t<=prog){cur=res[shown];flash=1;parts.slice(0,30+shown*5).forEach(p=>p.c=FAM[cur.f][1]);$('fase').innerHTML=`<span style="color:${FAM[cur.f][1]}">${cur.n}</span> acaba de surgir.`;shown++}
+  flash=Math.max(0,flash-dt*1.2);
+  drawCv();
+  if(prog>=1&&shown>=res.length)finish();else requestAnimationFrame(loop);
+}
+function finish(){
+  running=false;
+  // recompensas
+  let gain=0;const items=[];
+  res.forEach(p=>{const nuevo=!S.found[p.id];S.found[p.id]=(S.found[p.id]||0)+1;const d=nuevo?REW[p.r]:1;gain+=d;items.push({p,nuevo})});
+  S.datos+=gain;S.runs++;
+  S.log.push({g:S.law.g,e:S.law.e,n:S.law.n,r:res.map(p=>p.id)});if(S.log.length>200)S.log.shift();
+  // premio de familia
+  let prize='';
+  Object.keys(FAM).forEach(f=>{const all=PH.filter(p=>p.f===f);if(!S.famPrize[f]&&all.every(p=>S.found[p.id])){S.famPrize[f]=1;S.datos+=50;prize+=`Familia ${FAM[f][0]} completa: +50 Datos. `}});
+  save();
+  const el=$('res');el.classList.remove('hid');
+  const lw=S.law;
+  let h=`<div style="color:var(--dim);font-size:11px">Leyes: G${lw.g} · E${lw.e} · N${lw.n}</div>`;
+  if(!items.length)h+='<div>Universo aburrido: no pasó nada. Muy zen, cero Datos.</div>';
+  else h+=items.map(({p,nuevo})=>`<span class="chip ${nuevo?'nuevo':''}" style="color:${FAM[p.f][1]};border-color:${FAM[p.f][1]}">${nuevo?'★ ':''}${p.n}</span>`).join('');
+  h+=`<div style="margin-top:6px">+${gain} Datos${items.some(i=>i.nuevo)?' · ¡descubrimiento!':''}</div>`;
+  el.innerHTML=h;
+  $('fase').textContent='Experimento terminado. Mismas leyes, mismo resultado: la física ficticia es muy formal.';
+  $('go').disabled=false;renderMeta();renderAlbum();
+  if(prize)toast(prize.trim(),4000);
+  else if(items.some(i=>i.nuevo))toast('¡Fenómeno nuevo en el álbum!');
+}
+$('go').onclick=start;
+$('skip').onclick=()=>{if(running){prog=1;}};
+[['s1',1],['s3',3],['s9',9]].forEach(([id,v])=>$(id).onclick=()=>{speed=v;['s1','s3','s9'].forEach(x=>$(x).classList.toggle('on',x===id))});
+
+// Álbum
+function renderAlbum(){
+  let h='';
+  Object.keys(FAM).forEach(f=>{
+    const all=PH.filter(p=>p.f===f),got=all.filter(p=>S.found[p.id]).length;
+    h+=`<div class="fam" style="color:${FAM[f][1]}">${FAM[f][0].toUpperCase()} · ${got}/${all.length}${S.famPrize[f]?' ✓':''}</div>`;
+    all.forEach(p=>{
+      const ok=S.found[p.id];
+      h+=`<div class="carta ${ok?'':'no'}" style="border-left-color:${FAM[f][1]}">${ok?p.n+` <span style="color:var(--dim)">×${ok}</span>`:'???'}<small>${ok?'Rareza '+'★'.repeat(p.r):'Pista: '+p.h}</small></div>`;
+    });
+  });
+  $('vAlb').innerHTML=h;
+}
+function tab(a){$('vLab').classList.toggle('hid',a!=='lab');$('vAlb').classList.toggle('hid',a!=='alb');$('tLab').classList.toggle('on',a==='lab');$('tAlb').classList.toggle('on',a==='alb')}
+$('tLab').onclick=()=>tab('lab');$('tAlb').onclick=()=>tab('alb');
+document.addEventListener('contextmenu',e=>e.preventDefault());
+renderLeyes();renderMeta();renderAlbum();sizeCv();
+if(!S.runs)$('fase').textContent='Sube las leyes con + y − y lanza. Descubre qué sale. Todo es ficción.';
+window.__c={outcome,S:()=>S,PH};
+})();
+</script>
+</body>
+</html>
