@@ -33,6 +33,10 @@ Pradera y>3100 · Selva 2300–3100 · Desierto 1560–2300 · Océano 700–156
 - [x] Bloques 2-5: selva, desierto, océano, nieve y volcán con sus especies, titanes, puzles y secretos (todos en el mismo archivo; probados por script, sin errores).
 - [ ] Pendiente: sonido (fase 5 original), pulir equilibrio con partidas reales, más variedad visual de agua/lava animada.
 
+## Comodidad visual y lógica (ajustes posteriores)
+- Sin destellos rápidos: la captura ya no parpadea (brillo suave), el aviso de ataque usa tinte rojo estable y los parpadeos van a ≤2,5 Hz. "Modo calmado" en Camp. quita el temblor de pantalla.
+- El lazo muestra su progreso en un arco verde; el cansancio tiene barra de tiempo; el tutorial no repite escarabajos; no se puede cambiar de montura donde quedarías atrapado (agua, lava, risco).
+
 ## Estimación de duración
 `node titan/estimar.js` → unos 63 min (muy aproximado: modelo de ciclo de ataque 3,6 s, 22 especies, 4 titanes, 24 reliquias, 6 cofres, puzle y mejoras).
 
