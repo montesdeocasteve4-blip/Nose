@@ -1,4 +1,5 @@
 # Dragoncito de Mazmorra · reglas del proyecto
+**Este chat es única y exclusivamente de Dragoncito** (skill `dragoncito-exclusivo`): nada de Tu vs Mi ni otros proyectos.
 (Todo el juego vive en la carpeta `dragoncito/`: `src/`, `tools/`, `tests/`, `.bitacora/`.)
 
 ## REGLA OBLIGATORIA: menú de modos (por submenús)
