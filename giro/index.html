@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GIRO IMPOSIBLE</title>
+<style>
+:root{--bg:#050a1a;--cian:#00f0ff;--magenta:#ff2bd6;--ambar:#ffd24a;--violeta:#8a5cff;--tenue:#1a2a55;--texto:#cfe9ff}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none;touch-action:none;position:fixed;inset:0;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:0;right:0;pointer-events:none;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--texto);letter-spacing:.08em;text-align:center}
+#top{top:calc(env(safe-area-inset-top) + 10px);padding:0 14px}
+#top b{color:var(--cian);font-size:14px;letter-spacing:.3em;font-weight:400;text-shadow:0 0 8px var(--cian)}
+#msg{bottom:calc(env(safe-area-inset-bottom) + 18px);padding:0 18px;font-size:13px;color:var(--ambar);min-height:2.8em;transition:opacity .3s}
+#info{top:calc(env(safe-area-inset-top) + 48px);color:var(--violeta);font-size:11px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="top"><b>GIRO IMPOSIBLE</b></div>
+<div class="hud" id="info"></div>
+<div class="hud" id="msg"></div>
+<script>
+(()=>{
+const COL={bg:'#050a1a',cian:'#00f0ff',magenta:'#ff2bd6',ambar:'#ffd24a',violeta:'#8a5cff',tenue:'#1a2a55'};
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const msgEl=document.getElementById('msg'),infoEl=document.getElementById('info');
+let W,H,DPR,L,anchors=[];
+const FR=[[.28,.80],[.74,.48],[.30,.18]];
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
+  cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+  L=Math.max(70,Math.min(W,H)*.2);
+  anchors=FR.map(([x,y])=>({x:x*W,y:y*H,pulse:0}));
+}
+addEventListener('resize',resize);resize();
+
+// Estado
+const S={mode:'held',idx:0,th:-Math.PI/2,om:2.2,touch:false,fa:0,fx:0,fy:0,
+  cx:0,cy:0,vx:0,vy:0,ang:0,t:0,cool:0,last:-1,omFly:0,timer:0,shake:0,flash:0,best:0};
+let parts=[],trail=[],rings=[];
+const SAY={
+  ini:'Dibuja círculos con el dedo. Suelta para lanzar. Sin prisa, eres una mente.',
+  fallo:['Eso no era un ancla, era un deseo.','El vacío no perdona. Ni comenta.','Otra vez. El universo tiene paciencia infinita.','La sonda ha anotado tu fallo. Con cariño.'],
+  ok:['Ancla capturada. Elegancia nivel pen spinning.','Eso sí: precisión. Casi parece intención.'],
+  win:'Prueba superada. La sonda te mira con orgullo digital.'
+};
+let msgT=0;
+function say(t,ms=2600){msgEl.textContent=t;msgEl.style.opacity=1;msgT=performance.now()+ms}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+say(SAY.ini,6000);
+
+function reset(){
+  S.mode='held';S.idx=0;S.th=-Math.PI/2;S.om=2.2;S.last=-1;S.timer=0;trail=[];
+  anchors.forEach(a=>a.pulse=0);
+}
+const pv=()=>anchors[S.idx];
+const tip=()=>({x:pv().x+Math.cos(S.th)*L,y:pv().y+Math.sin(S.th)*L});
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function burst(x,y,n,col,sp){
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.6,m:1,c:col})}
+}
+
+// Entrada
+function ang(x,y){return Math.atan2(y-pv().y,x-pv().x)}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();cv.setPointerCapture(e.pointerId);
+  if(S.mode!=='held')return;
+  S.touch=true;S.fx=e.clientX;S.fy=e.clientY;S.fa=ang(e.clientX,e.clientY);
+});
+cv.addEventListener('pointermove',e=>{
+  e.preventDefault();
+  if(!S.touch||S.mode!=='held')return;
+  const dx=e.clientX-pv().x,dy=e.clientY-pv().y;
+  S.fx=e.clientX;S.fy=e.clientY;
+  if(Math.hypot(dx,dy)<24)return;
+  const a=Math.atan2(dy,dx);let d=a-S.fa;
+  while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;
+  S.fa=a;
+  S.om+=d*5;                       // los círculos aceleran el giro
+  S.om=Math.max(-24,Math.min(24,S.om));
+});
+function up(e){
+  e&&e.preventDefault();
+  if(!S.touch)return;S.touch=false;
+  if(S.mode==='held')launch();
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+['gesturestart','contextmenu','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+function launch(){
+  const sg=S.om>=0?1:-1;
+  const hd=S.th+sg*Math.PI/2;                 // tangente de la varilla
+  const sp=Math.max(320,Math.min(1500,Math.abs(S.om)*L*.9));
+  S.cx=pv().x+Math.cos(S.th)*L/2;S.cy=pv().y+Math.sin(S.th)*L/2;
+  S.vx=Math.cos(hd)*sp;S.vy=Math.sin(hd)*sp;
+  S.ang=S.th;S.hd=hd;S.omFly=S.om;S.t=0;S.cool=.25;S.last=S.idx;S.mode='fly';
+  burst(S.cx,S.cy,14,COL.cian,260);S.shake=4;buzz(12);
+}
+function flyTip(){return{x:S.cx+Math.cos(S.ang)*L/2,y:S.cy+Math.sin(S.ang)*L/2}}
+
+function fail(){
+  S.mode='dead';S.timer=.7;S.flash=1;S.shake=10;buzz([30,40,30]);
+  const t=flyTip();burst(t.x,t.y,26,COL.magenta,330);
+  say(pick(SAY.fallo),1400);
+}
+function capture(i){
+  const sg=S.omFly>=0?1:-1;
+  S.idx=i;S.th=S.ang+Math.PI;                 // la varilla queda detrás del ancla
+  S.om=sg*Math.max(5,Math.abs(S.omFly)*.7);S.mode='held';S.last=-1;
+  anchors[i].pulse=1;rings.push({x:anchors[i].x,y:anchors[i].y,r:10,l:1});
+  burst(anchors[i].x,anchors[i].y,22,COL.ambar,240);S.shake=7;buzz(25);
+  if(S.touch){S.fa=ang(S.fx,S.fy)}
+  if(i===FR.length-1){S.mode='win';S.timer=1.8;say(SAY.win,1800);burst(anchors[i].x,anchors[i].y,60,COL.violeta,400)}
+  else say(pick(SAY.ok),1500);
+}
+
+// Bucle
+let lt=performance.now();
+function step(dt){
+  S.shake*=Math.pow(.001,dt);S.flash=Math.max(0,S.flash-dt*2.5);
+  rings.forEach(r=>{r.r+=dt*260;r.l-=dt*1.6});rings=rings.filter(r=>r.l>0);
+  anchors.forEach(a=>a.pulse=Math.max(0,a.pulse-dt*2));
+  parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.2,dt);p.vy*=Math.pow(.2,dt);p.l-=dt});
+  parts=parts.filter(p=>p.l>0);
+  trail.forEach(t=>t.l-=dt*2.2);trail=trail.filter(t=>t.l>0);
+  if(S.mode==='held'){
+    S.th+=S.om*dt;
+    if(!S.touch){                              // fricción hacia un giro tranquilo
+      const base=(S.om>=0?1:-1)*2.2;S.om+=(base-S.om)*(1-Math.pow(.35,dt));
+    } else S.om*=Math.pow(.6,dt);              // dejar de dibujar frena poco a poco
+    const t=tip();trail.push({x:t.x,y:t.y,l:1,c:Math.abs(S.om)>10?COL.magenta:COL.cian});
+    if(Math.random()<Math.min(1,Math.abs(S.om)/18))burst(t.x,t.y,1,COL.cian,60);
+  }else if(S.mode==='fly'){
+    const n=6,h=dt/n;
+    for(let k=0;k<n&&S.mode==='fly';k++){
+      S.t+=h;S.cool-=h;
+      S.cx+=S.vx*h;S.cy+=S.vy*h;
+      let d=S.hd-S.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;
+      S.ang+=d*(1-Math.exp(-h*16));             // la varilla se alinea como un dardo
+      const t=flyTip();trail.push({x:t.x,y:t.y,l:1,c:COL.cian});
+      if(S.cool<=0||true){
+        for(let i=0;i<anchors.length;i++){
+          if(i===S.last&&S.cool>0)continue;
+          if(i===S.last)continue;
+          if(Math.hypot(t.x-anchors[i].x,t.y-anchors[i].y)<30){capture(i);break}
+        }
+      }
+      if(S.mode==='fly'&&(S.cx<-90||S.cx>W+90||S.cy<-90||S.cy>H+90||S.t>2.6))fail();
+    }
+  }else if(S.mode==='dead'||S.mode==='win'){
+    S.timer-=dt;if(S.timer<=0)reset();
+  }
+  if(msgT&&performance.now()>msgT){msgEl.style.opacity=0;msgT=0}
+}
+
+function glow(c,w){cx.strokeStyle=c;cx.lineWidth=w;cx.shadowColor=c;cx.shadowBlur=10}
+function draw(){
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.shadowBlur=0;
+  cx.fillStyle=COL.bg;cx.fillRect(0,0,W,H);
+  const sx=(Math.random()-.5)*S.shake,sy=(Math.random()-.5)*S.shake;
+  cx.translate(sx,sy);
+  // cuadrícula tenue
+  cx.strokeStyle=COL.tenue;cx.lineWidth=.5;cx.globalAlpha=.35;cx.beginPath();
+  for(let x=0;x<W;x+=48){cx.moveTo(x,0);cx.lineTo(x,H)}
+  for(let y=0;y<H;y+=48){cx.moveTo(0,y);cx.lineTo(W,y)}
+  cx.stroke();cx.globalAlpha=1;
+  // enlaces entre anclas
+  cx.setLineDash([3,7]);cx.strokeStyle=COL.tenue;cx.lineWidth=1;cx.beginPath();
+  anchors.forEach((a,i)=>i?cx.lineTo(a.x,a.y):cx.moveTo(a.x,a.y));cx.stroke();cx.setLineDash([]);
+  // anclas (hexágonos)
+  anchors.forEach((a,i)=>{
+    const act=(S.mode==='held'||S.mode==='win')&&i===S.idx;
+    const r=15+a.pulse*8;
+    glow(act?COL.ambar:COL.cian,1);cx.globalAlpha=act?1:.7;
+    cx.beginPath();for(let k=0;k<6;k++){const q=k*Math.PI/3+Math.PI/6;cx.lineTo(a.x+Math.cos(q)*r,a.y+Math.sin(q)*r)}
+    cx.closePath();cx.stroke();
+    cx.beginPath();cx.arc(a.x,a.y,2.5,0,6.283);cx.fillStyle=act?COL.ambar:COL.cian;cx.fill();
+    cx.globalAlpha=.3;cx.beginPath();cx.arc(a.x,a.y,30,0,6.283);cx.stroke();cx.globalAlpha=1;
+  });
+  cx.shadowBlur=0;
+  rings.forEach(r=>{cx.globalAlpha=Math.max(0,r.l);glow(COL.ambar,1);cx.beginPath();cx.arc(r.x,r.y,r.r,0,6.283);cx.stroke()});
+  cx.globalAlpha=1;
+  // estela
+  for(let i=1;i<trail.length;i++){
+    const a=trail[i-1],b=trail[i];cx.globalAlpha=Math.max(0,b.l)*.8;
+    cx.strokeStyle=b.c;cx.lineWidth=1+b.l*2;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();
+  }
+  cx.globalAlpha=1;
+  // guía tangente + varilla
+  if(S.mode==='held'){
+    const p=pv(),t=tip(),sg=S.om>=0?1:-1,hd=S.th+sg*Math.PI/2;
+    const mx=p.x+Math.cos(S.th)*L/2,my=p.y+Math.sin(S.th)*L/2;
+    const tx=t.x+Math.cos(hd)*0,ty=t.y;
+    cx.setLineDash([2,8]);cx.strokeStyle=COL.violeta;cx.lineWidth=1;cx.globalAlpha=.9;cx.beginPath();
+    cx.moveTo(mx,my);cx.lineTo(mx+Math.cos(hd)*(H+W),my+Math.sin(hd)*(H+W));cx.stroke();
+    cx.setLineDash([]);cx.globalAlpha=1;
+    // aro de giro
+    cx.globalAlpha=.25;cx.strokeStyle=COL.cian;cx.beginPath();cx.arc(p.x,p.y,L,0,6.283);cx.stroke();cx.globalAlpha=1;
+    const hot=Math.min(1,Math.abs(S.om)/18);
+    const c=hot>.55?COL.magenta:COL.cian;
+    glow(c,2.2);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(t.x,t.y);cx.stroke();
+    cx.beginPath();cx.arc(t.x,t.y,4+hot*3,0,6.283);cx.fillStyle=c;cx.fill();cx.shadowBlur=0;
+    if(S.touch){cx.globalAlpha=.5;cx.strokeStyle=COL.violeta;cx.lineWidth=1;cx.beginPath();cx.arc(S.fx,S.fy,16,0,6.283);cx.stroke();cx.globalAlpha=1}
+    infoEl.textContent='ANCLA '+(S.idx+1)+'/'+FR.length+'  ·  GIRO '+Math.abs(S.om).toFixed(1)+' rad/s';
+  }else if(S.mode==='fly'||S.mode==='dead'){
+    const dx=Math.cos(S.ang)*L/2,dy=Math.sin(S.ang)*L/2;
+    glow(S.mode==='dead'?COL.magenta:COL.cian,2.2);cx.beginPath();
+    cx.moveTo(S.cx-dx,S.cy-dy);cx.lineTo(S.cx+dx,S.cy+dy);cx.stroke();
+    cx.beginPath();cx.arc(S.cx+dx,S.cy+dy,4,0,6.283);cx.fillStyle=cx.strokeStyle;cx.fill();cx.shadowBlur=0;
+  }else if(S.mode==='win'){
+    const p=pv(),t=tip();glow(COL.violeta,2.2);cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(t.x,t.y);cx.stroke();cx.shadowBlur=0;
+  }
+  // partículas
+  parts.forEach(p=>{cx.globalAlpha=Math.max(0,p.l)*.9;cx.fillStyle=p.c;cx.fillRect(p.x-1,p.y-1,2,2)});
+  cx.globalAlpha=1;
+  if(S.flash>0){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle=COL.magenta;cx.globalAlpha=S.flash*.22;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+}
+function loop(now){
+  const dt=Math.min(.05,(now-lt)/1000);lt=now;
+  step(dt);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__giro=S;
+})();
+</script>
+</body>
+</html>
