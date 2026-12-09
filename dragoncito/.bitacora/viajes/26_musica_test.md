@@ -23,3 +23,13 @@ El usuario recordó: suspenso/exploración, no alegre, algo de terror, y MÚSICA
 - 8 Piano y flauta: vals lento en 3/4, flauta canta y el piano responde. Si menor, 80 bpm. Canción de cuna sin terminar.
 - 9 Piano y cuerdas: cuerdas temblorosas, piano con melodía firme, timbal. Mi menor, 76 bpm. Heroica y asustada.
 Todos del Taller, no del juego original.
+
+## Hotel del Portero (temas 10 a 14)
+Plan del usuario: un mapa de un Hotel de terror con el Portero (Doorman) como referencia. Música de hotel, pero siempre de terror y con melodía.
+- 10 Vestíbulo de medianoche: jazz lento y oscuro (trompeta con sordina, contrabajo que camina, escobillas, piano). Re menor, 58 bpm.
+- 11 El elevador: bossa de elevador que se descompone (piano eléctrico, vibráfono, contrabajo; todo tiembla como cinta vieja; la campanita de piso suena más baja la 2ª vez). La menor, 112 bpm.
+- 12 Salón de baile: vals fantasma en gramófono (violín, piano, crujido del disco). Do menor, 3/4.
+- 13 Pasillo del tercer piso: piano que avanza como pasos, reloj tic-tac, vibráfono, latido al final. Sol menor, 100 bpm.
+- 14 El Portero te espera: su tema, tango-habanera oscuro (bandoneón, piano, pizzicato, pasos y llaves). Fa menor, 84 bpm.
+Panel compacto: pestañas "Exploración (9)" / "Hotel del Portero (5)", tarjetas pequeñas en 2 columnas; la descripción solo aparece en el tema que suena.
+Todo vive solo en el Taller, no en el juego original.
