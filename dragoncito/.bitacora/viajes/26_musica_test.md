@@ -33,3 +33,4 @@ Plan del usuario: un mapa de un Hotel de terror con el Portero (Doorman) como re
 - 14 El Portero te espera: su tema, tango-habanera oscuro (bandoneón, piano, pizzicato, pasos y llaves). Fa menor, 84 bpm.
 Panel compacto: pestañas "Exploración (9)" / "Hotel del Portero (5)", tarjetas pequeñas en 2 columnas; la descripción solo aparece en el tema que suena.
 Todo vive solo en el Taller, no en el juego original.
+Corrección (el usuario: "tenían que ser terror y suspenso todos"): a los 5 del hotel se les añadió una capa de pavor común (retumbo grave a medio tono, nota aguda de vidrio, latido en la 2ª mitad, golpe disonante al final de cada frase). Además: 10 el eco del piano sale medio tono mal y la trompeta se calla un compás; 11 más lento (92 bpm), más desafinado y la música se corta un compás; 12 el disco se arrastra y se desafina, gemido de coro; 14 tritono fuera de lugar.
