@@ -1,5 +1,7 @@
 # 25 · El Portero (personaje del Taller)
 
+⚠ NO está en el juego original (dragoncito/src ni el index). Vive SOLO en el Taller de Personajes (artifact aparte: https://claude.ai/artifact/APq4kPLr1zH6gk9e4YHqdX). Nada de esto afecta al juego hasta que se decida llevarlo.
+
 Personaje nuevo (el "Doorman"), SIN relación con el Bufón. Será el protagonista/figura de un mapa nuevo y separado (aún por diseñar). Por ahora vive en el Taller de Personajes (artifact).
 
 - Diseño: alto, frac negro con forro vino, guantes blancos, sombrero de copa con la punta doblada como gorro de bufón (cascabel), linterna de luz fría, llavero, rosa seca en la solapa. Cara simple y redonda, sonrisa muy ligera. Reverencia lenta cada cierto tiempo; su sombra saluda sola.

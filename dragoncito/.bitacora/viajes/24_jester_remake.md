@@ -1,4 +1,5 @@
 # 24 · Mazmorra del Bufón (REMAKE, aparte del 08)
+Nota: las formas del Bufón (Arlequín, Titiritero) se prueban en el Taller de Personajes (artifact aparte), no en el juego original.
 Estado: 🟠 Solo idea; sin código. Es un mapa NUEVO y separado, no debe parecerse al 08.
 Código: (ninguno aún)
 Idea (la dio el usuario, incompleta):

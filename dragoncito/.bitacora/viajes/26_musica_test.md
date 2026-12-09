@@ -1,5 +1,7 @@
 # 26 · Test de música de terror (Taller)
 
+⚠ NO es del juego original: el panel y los 6 temas viven SOLO en el Taller de Personajes (artifact aparte). El juego no los usa todavía.
+
 Botón "🎵 Música" en el Taller: abre un panel con 3 temas de terror para explorar (no ligados a un personaje). El usuario los escucha y elige cuál seguir; luego se aplica al Portero (o a donde toque).
 
 1. Pasillos vacíos: piano solo, 72 bpm, arpegio lento + melodía a tientas, nota "mala" (Mib), clusters graves.
