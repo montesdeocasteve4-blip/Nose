@@ -16,3 +16,10 @@ El usuario pidió que fueran solo combinaciones con piano y otros.
 - 5 Piano y huesos: piano grave + marimba (3+2+2), ocarina que el piano responde, tambores, sonajas. Re frigio, 7/4.
 - 6 Piano y órgano: piano (bajo y arpegio frío), órgano, armónica de cristal, campanas. Do menor.
 Pendiente: el usuario elige cuál queda para el Portero.
+
+## Temas 7 a 9 (otros 3, piano + otros, con melodía clara)
+El usuario recordó: suspenso/exploración, no alegre, algo de terror, y MÚSICA con melodía, no solo fondo.
+- 7 Piano y guitarra: piano canta la melodía, arpegio de guitarra, contrabajo con arco, tambor. La menor, 96 bpm. Marcha con una nota mala (sol#).
+- 8 Piano y flauta: vals lento en 3/4, flauta canta y el piano responde. Si menor, 80 bpm. Canción de cuna sin terminar.
+- 9 Piano y cuerdas: cuerdas temblorosas, piano con melodía firme, timbal. Mi menor, 76 bpm. Heroica y asustada.
+Todos del Taller, no del juego original.
