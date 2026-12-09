@@ -1,4 +1,6 @@
-# 25 · El Portero (personaje del Taller)
+# 25 · El Botones (antes "El Portero"; personaje del Taller)
+
+RENOMBRADO: ahora se llama "El Botones" (presentación: "EL BOTONES · A su servicio"). Su música ahora es el tema 13 "Pasillo del tercer piso" (solo piano) del panel de música. Será la referencia del mapa del Hotel.
 
 ⚠ NO está en el juego original (dragoncito/src ni el index). Vive SOLO en el Taller de Personajes (artifact aparte: https://claude.ai/artifact/APq4kPLr1zH6gk9e4YHqdX). Nada de esto afecta al juego hasta que se decida llevarlo.
 
