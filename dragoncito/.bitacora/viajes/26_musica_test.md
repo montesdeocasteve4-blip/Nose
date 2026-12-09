@@ -10,8 +10,9 @@ Botón "🎵 Música" en el Taller: abre un panel con 3 temas de terror para exp
 
 Contexto: las canciones anteriores del Portero (caja de música, aventura, épica lenta, exploración con flauta) no convencieron del todo ("no sé"). Pidió: terror con suspenso, de exploración pero NO alegre, con melodía de verdad (no solo fondo), 2 con piano.
 
-## Temas 4 a 6 (otros instrumentos)
-- 4 Violín en la niebla: violín, contrabajo con arco, chelo pellizcado, tambor de marco. Mi menor, 66 bpm. Dulce al inicio, termina en gritos de vidrio.
-- 5 Huesos y madera: ocarina, marimba (3+2+2), tambores, sonajas, huesos. Re frigio, 7/4. Ritual.
-- 6 Órgano de la cripta: órgano, bajo que camina, armónica de cristal, campanas. Do menor. Procesión.
+## Temas 4 a 6 (piano combinado con otros instrumentos)
+El usuario pidió que fueran solo combinaciones con piano y otros.
+- 4 Piano y violín: piano (bajo y acorde roto), violín, contrabajo, tambor de marco. Mi menor, 66 bpm.
+- 5 Piano y huesos: piano grave + marimba (3+2+2), ocarina que el piano responde, tambores, sonajas. Re frigio, 7/4.
+- 6 Piano y órgano: piano (bajo y arpegio frío), órgano, armónica de cristal, campanas. Do menor.
 Pendiente: el usuario elige cuál queda para el Portero.
