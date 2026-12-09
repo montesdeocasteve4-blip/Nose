@@ -7,3 +7,9 @@ Botón "🎵 Música" en el Taller: abre un panel con 3 temas de terror para exp
 3. Coro bajo la tierra: sin piano; pizzicato caminando, golpes de madera, arpa lejana, coro sin rostro, 84 bpm.
 
 Contexto: las canciones anteriores del Portero (caja de música, aventura, épica lenta, exploración con flauta) no convencieron del todo ("no sé"). Pidió: terror con suspenso, de exploración pero NO alegre, con melodía de verdad (no solo fondo), 2 con piano.
+
+## Temas 4 a 6 (otros instrumentos)
+- 4 Violín en la niebla: violín, contrabajo con arco, chelo pellizcado, tambor de marco. Mi menor, 66 bpm. Dulce al inicio, termina en gritos de vidrio.
+- 5 Huesos y madera: ocarina, marimba (3+2+2), tambores, sonajas, huesos. Re frigio, 7/4. Ritual.
+- 6 Órgano de la cripta: órgano, bajo que camina, armónica de cristal, campanas. Do menor. Procesión.
+Pendiente: el usuario elige cuál queda para el Portero.
