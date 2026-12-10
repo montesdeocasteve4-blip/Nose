@@ -15,3 +15,10 @@ Falta / a revisar:
 - Música del mapa (candidata: tema 13 "Pasillo del tercer piso", solo piano; ver 26) con el sistema de temas del juego.
 - Las puertas cerradas: abrirlas con llaves, y construir las zonas de dentro (pisos, salón de baile, comedor, habitaciones, ascensor).
 - Colocar el mapa en la ruta de Viajes (TIERS) cuando el usuario lo decida; enemigos y jefe por decidir (el Botones como guía o jefe final sigue sin decidir).
+
+## Rehecho al estilo Valdoria 2.0 (v2)
+- Visual: suelo suave sin juntas, adoquines elipse, fachada con frontón, columnas, cartel HOTEL, reloj, mansarda con buhardillas, ventanas con luz, vestíbulo con mármol, alfombra roja, lámparas que se mecen, capa superior (HT_OV) que tapa al dragón (columnas, copas, dintel), niebla baja en jardines, silueta ocasional en una ventana.
+- El Botones aparece en varias zonas (entrada, vestíbulo, recepción, piano, bar, jardines) con humo y frase temática; también al acercarse a puertas cerradas y al azar cada ~45-80 s.
+- Globo nuevo: panel vino con marco dorado, placa "BOTONES", texto que se escribe letra a letra.
+- Música: tema 13 del Taller (solo piano) portado al juego (theme en el mapa).
+- Sigue pendiente: interiores, ubicar en Viajes. Sin publicar.
