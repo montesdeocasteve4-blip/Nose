@@ -38,3 +38,8 @@ Falta / a revisar:
 - Globo del Botones: más pequeño y sobrio (tarjeta vino con línea dorada fina, 11px, sin placa).
 - A veces da unos pasos lentos hacia el dragón (24 px/s, cada 12-22 s) y se detiene; el resto se queda quieto.
 - Pasada de pintura final (htFinish): setos y copas con hojas, briznas de hierba, grano, luz de farolas, borde oscuro frío.
+
+## v6
+- Lag: luces, niebla y viñeta ahora son sprites cacheados (antes gradientes cada frame); las capas grandes se dibujan solo en la parte visible; 12 antorchas en vez de 19.
+- Lluvia natural: 3 capas (lejos/medio/cerca) con velocidad y largo propios, viento con ráfagas, intensidad que sube y baja, ondas en el suelo.
+- Bar detallado: barra isla con veta pulida, frente con paneles y barandilla de latón, botellas, copas, grifos, caja, taburetes de cuero, lámparas colgantes y estante de copas. Mesas con mantel y copas; sillas con respaldo.
