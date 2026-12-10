@@ -52,3 +52,9 @@ Falta / a revisar:
 - Entrada de gran hotel (ya no parece tienda): terraza de piedra con balaustradas y cuatro escalones con alfombra y varillas de latón, urnas con topiario, marquesina de vidrio oscuro y latón sobre dos columnas estriadas con "Grand Hôtel".
 - Al cruzar la puerta y entrar al vestíbulo, la puerta principal se cierra de golpe (temblor, apagón, el Botones lo comenta) y queda sólida y cerrada con cadenas y candado rojo. No hay salida dentro del mundo; solo el botón Salir del juego.
 - Fuente elegante de dos niveles: base festoneada con rayos de piedra, agua con luces submarinas, pedestal acanalado, segunda taza y dama de mármol con urna; agua animada (chorro, cortina, ondas, destellos).
+
+## v9
+- Puerta principal cerrada: puertas de madera normales con paneles y tiradores de latón (sin cadenas ni candado).
+- Ala trasera: detrás del vestíbulo hay un edificio con tejado de pizarra y un ático del ascensor (ya no hay patio detrás). El estanque se partió en dos (oeste y este).
+- Mostrador de recepción realista (nogal, mármol, paneles con pilastras, campanilla, libro, teléfono, lámpara verde, flores) con armario de llaves y reloj detrás.
+- Escaleras de mármol con alfombra roja y varillas de latón, balaustrada tallada y lámpara en el poste; sofá y sillones esmeralda con botones, ribetes dorados y patas talladas.
