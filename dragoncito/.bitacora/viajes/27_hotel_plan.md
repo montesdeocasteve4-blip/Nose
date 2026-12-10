@@ -43,3 +43,7 @@ Falta / a revisar:
 - Lag: luces, niebla y viñeta ahora son sprites cacheados (antes gradientes cada frame); las capas grandes se dibujan solo en la parte visible; 12 antorchas en vez de 19.
 - Lluvia natural: 3 capas (lejos/medio/cerca) con velocidad y largo propios, viento con ráfagas, intensidad que sube y baja, ondas en el suelo.
 - Bar detallado: barra isla con veta pulida, frente con paneles y barandilla de latón, botellas, copas, grifos, caja, taburetes de cuero, lámparas colgantes y estante de copas. Mesas con mantel y copas; sillas con respaldo.
+
+## v7: salón del piano
+- Piano de cola nuevo (tapa abierta, cuerdas doradas, teclado de 14 blancas + negras, pedales, candelabro, copa), banco acolchado, arpa, lámpara de pie, alfombra ovalada con borde dorado, partituras en el suelo.
+- Tocable: garra o mordida junto al teclado toca una tecla al azar de Sol menor (nunca la misma dos veces seguidas), con descanso de 1.6 s (no se puede spamear). La tecla baja, brilla y sube una nota. A veces el piano responde solo; el Botones comenta la 1ª y la 7ª nota.
