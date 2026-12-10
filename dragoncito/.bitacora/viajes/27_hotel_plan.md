@@ -22,3 +22,9 @@ Falta / a revisar:
 - Globo nuevo: panel vino con marco dorado, placa "BOTONES", texto que se escribe letra a letra.
 - Música: tema 13 del Taller (solo piano) portado al juego (theme en el mapa).
 - Sigue pendiente: interiores, ubicar en Viajes. Sin publicar.
+
+## v3: suspenso
+- El Botones ya no camina: se queda quieto y aparece con humo al alejarte (>270 px), al cambiar de zona, en 10 lugares clave (fuente, estanque, cenadores, estatuas, mostrador, escaleras, sofá) y en puertas cerradas.
+- Música del piano más fuerte (vol 1.3 y notas x1.6).
+- Suspenso: viñeta oscura que respira con latido, apagones breves de luz, figura alta que cruza el vestíbulo, ojos rojos en los setos, silueta en ventana, niebla baja.
+- Mapa: huellas mojadas de la reja a la puerta, charcos, hojas secas, telarañas, manchas, papeles y farolas de hierro.
