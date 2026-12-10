@@ -47,3 +47,8 @@ Falta / a revisar:
 ## v7: salón del piano
 - Piano de cola nuevo (tapa abierta, cuerdas doradas, teclado de 14 blancas + negras, pedales, candelabro, copa), banco acolchado, arpa, lámpara de pie, alfombra ovalada con borde dorado, partituras en el suelo.
 - Tocable: garra o mordida junto al teclado toca una tecla al azar de Sol menor (nunca la misma dos veces seguidas), con descanso de 1.6 s (no se puede spamear). La tecla baja, brilla y sube una nota. A veces el piano responde solo; el Botones comenta la 1ª y la 7ª nota.
+
+## v8: entrada grande, puerta que se cierra, fuente
+- Entrada de gran hotel (ya no parece tienda): terraza de piedra con balaustradas y cuatro escalones con alfombra y varillas de latón, urnas con topiario, marquesina de vidrio oscuro y latón sobre dos columnas estriadas con "Grand Hôtel".
+- Al cruzar la puerta y entrar al vestíbulo, la puerta principal se cierra de golpe (temblor, apagón, el Botones lo comenta) y queda sólida y cerrada con cadenas y candado rojo. No hay salida dentro del mundo; solo el botón Salir del juego.
+- Fuente elegante de dos niveles: base festoneada con rayos de piedra, agua con luces submarinas, pedestal acanalado, segunda taza y dama de mármol con urna; agua animada (chorro, cortina, ondas, destellos).
