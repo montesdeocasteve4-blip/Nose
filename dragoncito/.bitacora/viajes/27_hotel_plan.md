@@ -28,3 +28,8 @@ Falta / a revisar:
 - Música del piano más fuerte (vol 1.3 y notas x1.6).
 - Suspenso: viñeta oscura que respira con latido, apagones breves de luz, figura alta que cruza el vestíbulo, ojos rojos en los setos, silueta en ventana, niebla baja.
 - Mapa: huellas mojadas de la reja a la puerta, charcos, hojas secas, telarañas, manchas, papeles y farolas de hierro.
+
+## v4
+- Volumen de música vuelto a .9 (en v3 estaba muy alto). Huellas quitadas.
+- Entrada de hotel real: toldo rayado con "Bienvenidos", postes y faroles de latón, alfombra con escalones y cordones, carrito de maletas, topiarios, placas. Al entrar, la fachada/toldo se desvanece y el vestíbulo termina en un muro oscuro.
+- Lluvia (rayas y ondas) afuera, menos bajo el toldo; se quita al entrar.
