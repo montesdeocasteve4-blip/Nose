@@ -33,3 +33,8 @@ Falta / a revisar:
 - Volumen de música vuelto a .9 (en v3 estaba muy alto). Huellas quitadas.
 - Entrada de hotel real: toldo rayado con "Bienvenidos", postes y faroles de latón, alfombra con escalones y cordones, carrito de maletas, topiarios, placas. Al entrar, la fachada/toldo se desvanece y el vestíbulo termina en un muro oscuro.
 - Lluvia (rayas y ondas) afuera, menos bajo el toldo; se quita al entrar.
+
+## v5
+- Globo del Botones: más pequeño y sobrio (tarjeta vino con línea dorada fina, 11px, sin placa).
+- A veces da unos pasos lentos hacia el dragón (24 px/s, cada 12-22 s) y se detiene; el resto se queda quieto.
+- Pasada de pintura final (htFinish): setos y copas con hojas, briznas de hierba, grano, luz de farolas, borde oscuro frío.
