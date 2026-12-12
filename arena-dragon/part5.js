@@ -5,6 +5,7 @@ function box(x,y,w,h,col,rd=3){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x
 function weapon(type,ang,sc){ctx.save();ctx.rotate(ang);ctx.scale(sc,sc);
  if(type==='sword'){box(-1.8,-3,3.6,8,'#6b3b1c',1);box(-5,-5,10,3,'#c9a24a',1);ctx.fillStyle='#e8eef5';ctx.beginPath();ctx.moveTo(-2.4,-5);ctx.lineTo(0,-24);ctx.lineTo(2.4,-5);ctx.closePath();ctx.fill();outline(1.8);ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-.5,-20,1,13);}
  else if(type==='axe'){box(-1.5,-24,3,30,'#6b3b1c',1);ctx.fillStyle='#b8c0cc';ctx.beginPath();ctx.moveTo(1,-24);ctx.quadraticCurveTo(15,-24,13,-10);ctx.lineTo(1,-12);ctx.closePath();ctx.fill();outline(2);ctx.stroke();ctx.beginPath();ctx.moveTo(-1,-24);ctx.quadraticCurveTo(-13,-24,-11,-12);ctx.lineTo(-1,-14);ctx.closePath();ctx.fill();ctx.stroke();}
+ else if(type==='spear'){box(-1.4,-34,2.8,52,'#6b3b1c',1);ctx.fillStyle='#e8eef5';ctx.beginPath();ctx.moveTo(-3.4,-34);ctx.lineTo(0,-48);ctx.lineTo(3.4,-34);ctx.closePath();ctx.fill();outline(1.8);ctx.stroke();ctx.fillStyle='#c33';ctx.fillRect(-1.5,-33,3,5);}
  else if(type==='great'){box(-2.5,-3,5,12,'#6b3b1c',1);box(-8,-6,16,4,'#e0b84a',1);ctx.fillStyle='#f2f6ff';ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(0,-40);ctx.lineTo(4,-6);ctx.closePath();ctx.fill();outline(2);ctx.stroke();ctx.fillStyle='#bcd';ctx.fillRect(-.7,-34,1.4,26);}
  ctx.restore();}
 function drawEnemy(e){
@@ -18,12 +19,12 @@ function drawEnemy(e){
  const fl=e.flash>0;const A=fl?'#fff':null;
  const swing=e.swing>0?(1-e.swing/.2):0;
  switch(e.type){
- case'soldier':case'shield':case'knight':{
-  const sh=e.type==='shield',kn=e.type==='knight',arm=kn?'#4a1a24':sh?'#6f87a6':'#a24a3a',arm2=kn?'#7a2a36':sh?'#8ea6c4':'#c46a54';if(kn)ctx.scale(1.18,1.18);
+ case'soldier':case'shield':case'knight':case'lancer':{
+  const sh=e.type==='shield',kn=e.type==='knight',ln=e.type==='lancer',arm=kn?'#4a1a24':ln?'#4f7a52':sh?'#6f87a6':'#a24a3a',arm2=kn?'#7a2a36':ln?'#78a87a':sh?'#8ea6c4':'#c46a54';if(kn)ctx.scale(1.18,1.18);
   limb(-4,-8,-4+Math.sin(t*9)*3*moving,0,5,A||'#3a2a22');limb(4,-8,4-Math.sin(t*9)*3*moving,0,5,A||'#3a2a22');
   ctx.translate(0,-bob);blob(0,-16,9,10,A||arm);box(-9,-12,18,4,A||'#4a3322',2);ctx.fillStyle=A||arm2;ctx.beginPath();ctx.ellipse(-3,-19,3,4,0,0,TAU);ctx.fill();
   blob(0,-29,7.5,7.5,A||'#c9ccd2');ctx.fillStyle='#111';ctx.fillRect(1,-31,7,2.4);ctx.fillStyle=wind?'#ff3b30':'#f3a;';ctx.fillStyle=A||(kn?'#ff3b3b':sh?'#4a78d0':'#d33a2c');ctx.beginPath();ctx.moveTo(-2,-36);ctx.quadraticCurveTo(-8-Math.sin(t*6)*2,-42,-10,-34);ctx.quadraticCurveTo(-5,-37,-2,-36);ctx.fill();
-  const wa=wind?-2.3-Math.sin(t*40)*.05:swing?lerp(-2.3,.9,swing):-.5;limb(5,-18,10,-14,4,A||arm2);ctx.save();ctx.translate(10,-14);weapon('sword',wa,sh?.85:.95);ctx.restore();
+  const wa=wind?-2.3-Math.sin(t*40)*.05:swing?lerp(-2.3,.9,swing):-.5;limb(5,-18,10,-14,4,A||arm2);ctx.save();ctx.translate(10,-14);if(ln){const th=wind?lerp(-.2,0,0):e.swing?lerp(-.3,0,e.swing/.2):-.2;ctx.rotate(wind?0:th);ctx.rotate(Math.PI/2);weapon('spear',e.swing>0?0:wind?-.05:0,1);}else weapon('sword',wa,sh?.85:.95);ctx.restore();
   if(sh){const g=e.guarding;ctx.save();ctx.translate(g?10:6,-14);if(!g)ctx.rotate(.6);blob(0,0,9,12,A||'#3b5fa8');ctx.fillStyle='#d9b33c';ctx.beginPath();ctx.arc(0,0,3.4,0,TAU);ctx.fill();ctx.fillRect(-1,-9,2,18);ctx.restore();}
   break;}
  case'archer':{
@@ -86,7 +87,7 @@ function drawTraps(){for(const t of TR){const s=trapState(t);ctx.save();ctx.tran
 function drawTelegraphs(){
  for(const e of E){if(e.dead||e.spawn>0)continue;
   if(e.state==='wind'&&!e.boss){const k=1-e.st/Math.max(.1,(e.d.wind||1));const a=.18+.3*k;ctx.fillStyle=`rgba(255,50,40,${a})`;ctx.strokeStyle=`rgba(255,120,90,${.4+.4*k})`;ctx.lineWidth=2;
-   if(e.type==='soldier'||e.type==='shield'||e.type==='knight'){const bg=e.type==='knight'&&e.cmb===2,ar=bg?2.7:e.d.arc;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,e.d.reach+(bg?16:8),e.ang-ar/2,e.ang+ar/2);ctx.closePath();ctx.fill();ctx.stroke();}
+   if(e.type==='soldier'||e.type==='shield'||e.type==='knight'||e.type==='lancer'){const bg=e.type==='knight'&&e.cmb===2,ar=bg?2.7:e.d.arc;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,e.d.reach+(bg?16:8),e.ang-ar/2,e.ang+ar/2);ctx.closePath();ctx.fill();ctx.stroke();}
    else if(e.type==='berserk'||e.type==='archer'){const L=e.type==='archer'?330:280,w=e.type==='archer'?4:28;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillRect(0,-w/2,L,w);ctx.restore();}
    ctx.fillStyle='#ff3b30';ctx.font='bold 16px Trebuchet MS';ctx.textAlign='center';ctx.strokeStyle='#140d0c';ctx.lineWidth=3;ctx.strokeText('!',e.x,e.y-58);ctx.fillText('!',e.x,e.y-58);}
   if(e.boss&&e.state==='wind'&&e.atk==='charge'){ctx.fillStyle=`rgba(255,50,40,${.2+.25*Math.min(1,e.t2/.8)})`;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillRect(0,-e.r,360,e.r*2);ctx.restore();}

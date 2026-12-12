@@ -5,7 +5,7 @@ function render(){
  ctx.save();ctx.translate(sx,sy);if(zoomK>0&&scene==='play'){const z=1+zoomK;ctx.translate(180,300);ctx.scale(z,z);ctx.translate(-180,-300);}ctx.drawImage(FLOOR,0,0);drawTorches();
  if(scene==='menu'){drawMenu();ctx.restore();return;}
  if(scene==='forge'){drawForge();ctx.restore();return;}
- drawDust();drawTraps();drawTelegraphs();drawParticles(false);
+ drawDust();drawTraps();for(const f of FR){ctx.fillStyle=`rgba(255,${100+f.t*40|0},30,${.4*(1-f.t/2.2)})`;ctx.beginPath();ctx.ellipse(f.x,f.y,15,9,0,0,TAU);ctx.fill();}drawTelegraphs();drawParticles(false);
  // depth sort
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}

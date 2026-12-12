@@ -55,6 +55,7 @@ const DEF={
  shield:{hp:90,spd:54,r:13,reach:44,arc:1.7,wind:.72,rec:.95,dmg:14,cost:2,sc:180,guard:1},
  archer:{hp:30,spd:64,r:11,keep:200,wind:1.0,rec:.9,dmg:9,cost:1.6,sc:150},
  mage:{hp:42,spd:48,r:11,keep:225,wind:.9,rec:1.3,dmg:16,cost:2.4,sc:220},
+ lancer:{hp:58,spd:62,r:12,reach:116,arc:.5,wind:.8,rec:.95,dmg:13,cost:2,sc:200},
  knight:{hp:175,spd:66,r:14,reach:50,arc:2.0,wind:.5,rec:1.0,dmg:15,cost:3.6,sc:420},
  berserk:{hp:78,spd:86,r:14,reach:30,wind:.75,rec:1.1,dmg:20,cost:2.8,sc:260},
  boss1:{hp:760,spd:46,r:25,reach:60,dmg:22,sc:2500,boss:1,name:'REY PALADÍN'},

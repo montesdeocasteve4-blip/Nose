@@ -4,13 +4,13 @@ function addBeam(x,y,a,len,w,delay,dur,dmg,owner){BM.push({k:'beam',x,y,a,len,w,
 function shoot(x,y,a,sp,dmg,k='arrow',r=6,life=3){PR.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,k,r,life,fr:false});}
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(px-(x1+dx*t),py-(y1+dy*t));}
 function inCone(e,reach,arc){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);return d<reach+P.r&&Math.abs(angDiff(e.ang,Math.atan2(dy,dx)))<arc/2+.1;}
-function attackers(){let n=0;for(const e of E)if(!e.dead&&(e.state==='wind'||e.state==='charge')&&!e.boss&&(e.type==='soldier'||e.type==='shield'||e.type==='berserk'))n++;return n;}
+function attackers(){let n=0;for(const e of E)if(!e.dead&&(e.state==='wind'||e.state==='charge')&&!e.boss&&(e.type==='soldier'||e.type==='shield'||e.type==='berserk'||e.type==='lancer'||e.type==='knight'))n++;return n;}
 const maxAtk=()=>Math.min(4,2+Math.floor(wave/5));
 function moveE(e,dt,tx,ty,sp){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;}
 function updEnemy(e,dt){
  e.t+=dt;e.flash-=dt;if(e.vuln>0)e.vuln-=dt;if(e.guardBreak>0){e.guardBreak-=dt;if(e.guardBreak<=0&&e.d.guard)e.guarding=true;}
  if(e.spawn>0){e.spawn-=dt;if(e.boss){if(rnd()<.6)part(e.x+R(-40,40),e.y-R(0,60),R(-20,20),R(-120,-40),.7,R(3,6),'#c58bff',1);if(e.spawn<=0){shk(26);hitstop(.15);ring(e.x,e.y-20,200,'#ff3a3a',.8,10);ring(e.x,e.y-20,120,'#fff',.5,6);SFX.roar();flashWhite=.35;}}return;}
- if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.3;const b=(e.boss?5:9)*U.burn;e.hp-=b;stats.dmg+=b;if(e.hp<=0){killEnemy(e,{});return;}}if(rnd()<.5)part(e.x+R(-8,8),e.y-R(4,26),R(-8,8),R(-50,-20),.4,R(2,4),rnd()<.5?'#ff7a2a':'#ffd34a',1);}
+ if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.3;const b=(e.boss?5:9)*U.burn;e.hp-=b;stats.dmg+=b;if(e.hp<=0){killEnemy(e,{});return;}}if(U.spread&&e.burnTick>.28){for(const o of E){if(o!==e&&!o.dead&&o.burnT<1&&!o.fireRes&&dist(e.x,e.y,o.x,o.y)<62)o.burnT=2;}}if(rnd()<.5)part(e.x+R(-8,8),e.y-R(4,26),R(-8,8),R(-50,-20),.4,R(2,4),rnd()<.5?'#ff7a2a':'#ffd34a',1);}
  e.x+=e.kx*dt;e.y+=e.ky*dt;const fr=Math.pow(.0009,dt);e.kx*=fr;e.ky*=fr;
  const wasX=e.x,wasY=e.y;e.x=clamp(e.x,AX0+e.r,AX1-e.r);e.y=clamp(e.y,e.boss?AY0+62:AY0+6,AY1);
  if((wasX!==e.x||wasY!==e.y)&&Math.hypot(e.kx,e.ky)>330&&!e.boss){e.stun=Math.max(e.stun,.9);dmgEnemy(e,18,{noKb:1});shk(5);burst(e.x,e.y-14,8,'#aaa',120,.3,3);ftxt(e.x,e.y-48,'¡CONTRA EL MURO!','#ffd34a',11,.9);}
@@ -20,7 +20,7 @@ function updEnemy(e,dt){
  if(e.state==='move'||e.state==='rec'){e.ang=ap;e.face=dx>=0?1:-1;}
  e.cd-=dt;
  switch(e.type){
- case'soldier':case'shield':case'knight':{
+ case'soldier':case'shield':case'knight':case'lancer':{
   if(e.state==='move'){const rng=e.d.reach-8;if(d>rng){let sp=e.spd;if(d>rng+60||attackers()>=maxAtk()===false)sp=e.spd;moveE(e,dt,P.x,P.y,sp*(attackers()>=maxAtk()&&d<120?.0:1));
     if(attackers()>=maxAtk()&&d<130){const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.7);if(d<95)moveE(e,dt,e.x-dx/d*40,e.y-dy/d*40,e.spd*.6);}}
    if(d<e.d.reach+10&&e.cd<=0&&attackers()<maxAtk()){e.state='wind';e.st=e.d.wind*(e.type==='shield'?1:Math.max(.55,1-wave*.015));e.ang=ap;SFX.warn();}}
@@ -108,12 +108,12 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6]];
+function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6],['lancer',6,2]];
  if(boss){const b=['boss1','boss2','boss3','boss4'][(w/5-1)%4|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
 function makeTraps(){TR=[];if(wave<3)return;const n=Math.min(4,1+Math.floor(wave/3));for(let i=0;i<n;i++){let x,y,ok;do{x=R(AX0+40,AX1-40);y=R(AY0+50,AY1-30);ok=dist(x,y,P.x,P.y)>90;}while(!ok);TR.push({x,y,r:22,ph:i*1.3,cd:0});}}
-function startWave(){mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
+function startWave(){const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
 let spawnT=0,mtT=3;
 function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','¡COLA justo cuando te van a golpear = PARADA!');else if(t==='archer')hint('arc','DASH atraviesa las flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo para el fuego: rómpelo con el 3er golpe de COLA');else if(t==='berserk')hint('ber','¡DASH al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes quedan aturdidos si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),10);
  if(queue.length&&spawnT<=0&&alive<cap){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
@@ -132,6 +132,8 @@ const UPG=[
  {n:'ALIENTO EXPLOSIVO',d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
  {n:'COLA ELÉCTRICA',d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
  {n:'PARADA MORTAL',d:'Parar también hiere al enemigo',i:'✦',f:()=>U.reflect=1},
+ {n:'CONTAGIO',d:'Los enemigos en llamas queman a sus vecinos',i:'🔥',f:()=>U.spread=1},
+ {n:'DASH ARDIENTE',d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
  {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
 function openCards(){scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
 function chooseCard(i){cards[i].f();SFX.pick();wave++;scene='play';startWave();}
