@@ -1,3 +1,4 @@
+let lightT=0;
 // ---------- render ----------
 function render(){
  ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -15,6 +16,7 @@ function render(){
  for(const f of FT){const k=f.t/f.life;ctx.globalAlpha=k>.7?(1-k)/.3:1;txt(f.s,f.x,f.y,f.sz,f.col);ctx.globalAlpha=1;}
  ctx.restore();
  ctx.drawImage(VIG,0,0);
+ if(themeIdx===1&&scene==='play'){if(lightT<=0&&Math.random()<.004){lightT=.35;SFX.boom&&Math.random()<.5&&SFX.boom();}if(lightT>0){lightT-=1/60;const a=Math.max(0,lightT)*(.9+.5*Math.sin(lightT*60));ctx.globalAlpha=Math.min(.3,a*.5);ctx.fillStyle='#cfe0ff';ctx.fillRect(0,0,W,FLOORB);ctx.globalAlpha=1;}}
  if(P&&P.hp<P.max*.3&&!P.dead){ctx.globalAlpha=.25+.2*Math.sin(time*8);ctx.fillStyle='#a00';ctx.fillRect(0,0,W,FLOORB);ctx.globalAlpha=1;}
  {const bs=E.find(e=>e.boss&&e.phase===2&&!e.dead);if(bs){ctx.globalAlpha=.08+.05*Math.sin(time*5);ctx.fillStyle='#c00';ctx.fillRect(0,0,W,FLOORB);ctx.globalAlpha=1;}}
  if(flashRed>0){ctx.globalAlpha=flashRed*.6;ctx.fillStyle='#d01010';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
