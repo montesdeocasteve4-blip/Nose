@@ -1,7 +1,7 @@
 // ---------- economía en partida: oro, reroll y mercader ----------
 let gold=0,rerollC=10,shopDone=false,SHOP=[];
 function addGold(n,x,y){gold+=n;ftxt(x,y-40,'+'+n+' oro','#ffd34a',11,.8);}
-function dropCoins(e){const v=e.boss?25:Math.max(1,Math.round((e.d.cost||1)*(e.aff?2:1)));const n=e.boss?6:Math.min(3,1+(v>2?1:0));for(let i=0;i<n;i++)PK.push({x:e.x+R(-14,14),y:e.y+R(-6,6),t:0,k:'coin',v:Math.max(1,Math.round(v/n)),vy:-R(80,130)});}
+function dropCoins(e){if(e.type==='thief'){for(let i=0;i<8;i++)PK.push({x:e.x+R(-20,20),y:e.y+R(-8,8),t:0,k:'coin',v:5,vy:-R(100,160)});banner('¡ATRAPADO!','saqueador · +40 oro',1.2);return;}const v=e.boss?40:Math.max(1,Math.round((e.d.cost||1)*(e.aff?2:1)));const n=e.boss?6:Math.min(3,1+(v>2?1:0));for(let i=0;i<n;i++)PK.push({x:e.x+R(-14,14),y:e.y+R(-6,6),t:0,k:'coin',v:Math.max(1,Math.round(v/n)),vy:-R(80,130)});}
 function rerollCards(){if(gold<rerollC)return;gold-=rerollC;rerollC+=5;SFX.pick();const keep=bonusPick;openCards();bonusPick=keep;}
 const SHOP_ITEMS=[
  {n:'POCIÓN MAYOR',d:'Cura 60% de vida',i:'heart',c:20,f:()=>{P.hp=Math.min(P.max,P.hp+P.max*.6);}},
@@ -9,6 +9,7 @@ const SHOP_ITEMS=[
  {n:'TÓNICO DE FURIA',d:'Empiezas la oleada con furia llena',i:'bolt',c:25,f:()=>{P.furia=100;}},
  {n:'ESCAMA DE ORO',d:'+15 vida máx permanente',i:'shield',c:35,f:()=>{U.hp+=15;P.max+=15;P.hp+=15;}},
  {n:'CAMBIO A GEMAS',d:'Convierte 30 oro en 6 gemas',i:'gem',c:30,f:()=>{meta.gems+=6;saveMeta();}},
+ {n:'PERGAMINO',d:'Cambiar cartas vuelve a costar 10',i:'plus',c:15,ok:()=>rerollC>10,f:()=>{rerollC=10;}},
  {n:'AFILADOR',d:'+12% daño de fuego y cola',i:'sword',c:40,f:()=>{U.fire*=1.12;U.tail*=1.12;}}];
 function openShop(){scene='shop';const pool=SHOP_ITEMS.filter(s=>!s.ok||s.ok());SHOP=[];while(SHOP.length<3&&pool.length)SHOP.push(Object.assign({sold:false},pool.splice((rnd()*pool.length)|0,1)[0]));SFX.pick();}
 function shopRect(i){return{x:24,y:150+i*96,w:W-48,h:84};}
@@ -23,3 +24,5 @@ function drawShop(){ctx.fillStyle='rgba(10,6,4,.88)';ctx.fillRect(0,0,W,H);txt('
  const p=1+Math.sin(time*4)*.03;ctx.save();ctx.translate(W/2,476);ctx.scale(p,p);panel(-90,-22,180,44,12,'rgba(80,30,10,.92)');txt('SEGUIR',0,0,20,'#ffe36a');ctx.restore();
  txt('El oro se gana derrotando enemigos',W/2,520,11,'#c9a05a');}
 function drawRerollBtn(){const can=gold>=rerollC;panel(W/2-95,476,190,34,10,can?'rgba(60,44,14,.95)':'rgba(30,22,16,.92)');txt('CAMBIAR CARTAS',W/2-22,493,13,can?'#ffe9b0':'#8a7a6a');drawIcon('coin',W/2+50,493,7);txt(String(rerollC),W/2+60,493,13,can?'#ffe36a':'#8a6a5a','left');}
+function thiefLaugh(){[700,900,650,880].forEach((f,i)=>setTimeout(()=>tone(f,.08,'square',.05),i*70));}
+function interest(){if(wave<2)return;const n=Math.min(10,Math.floor(gold*.1));if(n>0){gold+=n;setTimeout(()=>ftxt(P.x,P.y-70,'+'+n+' oro de interés','#ffd34a',12,1.4),800);}}
