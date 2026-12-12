@@ -136,4 +136,4 @@ const UPG=[
  {n:'DASH ARDIENTE',d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
  {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
 function openCards(){scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
-function chooseCard(i){cards[i].f();SFX.pick();wave++;scene='play';startWave();}
+function chooseCard(i){cards[i].f();SFX.pick();wave++;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}

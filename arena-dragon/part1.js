@@ -10,7 +10,8 @@ const dist=(a,b,c,d)=>Math.hypot(c-a,d-b),angDiff=(a,b)=>{let d=(b-a)%TAU;if(d>M
 let seed=7;const sr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
 // ---------- audio ----------
 let AC=null,muted=false;
-function audioInit(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='play')paused=true;});
 function tone(f,d,type='square',v=.08,slide=0){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);}
 let nbuf=null;function noise(d,v=.1,fq=1800){if(!AC||muted)return;if(!nbuf){nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const b=nbuf.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=rnd()*2-1;}
  const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=nbuf;f.type='lowpass';f.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+d);}
@@ -38,7 +39,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;recompute();});
 function moveVec(){let x=stick.dx,y=stick.dy;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;if(keys.w||keys.arrowup)y-=1;if(keys.s||keys.arrowdown)y+=1;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}if(l<.12)return[0,0];return[x,y];}
 // ---------- world state ----------
 let scene='menu',paused=false,time=0,tScale=1,freeze=0,shake=0,flashRed=0,flashWhite=0,bannerT=0,bannerTxt='',bannerSub='';
-let FR=[],mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[],wave=1,queue=[],score=0,best=+(localStorage.getItem('dd_arena_best')||0),combo=0,comboT=0,bestCombo=0,kills=0,waveClearT=0,cards=[],U,intro=0,stats;
+let style=0,FR=[],mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[],wave=1,queue=[],score=0,best=+(localStorage.getItem('dd_arena_best')||0),combo=0,comboT=0,bestCombo=0,kills=0,waveClearT=0,cards=[],U,intro=0,stats;
 const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,spread:0,dashFire:0,boom:0,chain:0,reflect:0,crit:0,pierce:0});
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
@@ -47,9 +48,12 @@ let meta=(()=>{try{return Object.assign({gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,
 const saveMeta=()=>{try{localStorage.setItem('dd_meta',JSON.stringify(meta));}catch(e){}};const metaCost=k=>Math.round(12*(1+meta[k]*.9)*(1+meta[k]*.15));
 let gemGain=0,hintT=0,hintTxt='',tut=(()=>{try{return JSON.parse(localStorage.getItem('dd_tut')||'{}');}catch(e){return{};}})();
 function hint(k,s){if(tut[k])return;tut[k]=1;try{localStorage.setItem('dd_tut',JSON.stringify(tut));}catch(e){}hintTxt=s;hintT=4.2;}
+const RANKS=[['D',12,'#9ab'],['C',30,'#7fd68a'],['B',50,'#5ac8ff'],['A',70,'#ffd34a'],['S',88,'#ff7a3a']];const SMUL=[1,1.05,1.2,1.4,1.8,2.4];
+const rankIdx=()=>{let r=0;for(let i=0;i<RANKS.length;i++)if(style>=RANKS[i][1])r=i+1;return r;};const addStyle=n=>{style=Math.min(100,style+n);};
 let zoomK=0;function shk(n){shake=Math.max(shake,n);if(n>=14)zoomK=Math.max(zoomK,n>=22?.07:.04);}
 function hitstop(t){freeze=Math.max(freeze,t);}
 function ftxt(x,y,s,col='#fff',sz=12,life=.8){if(FT.length<60)FT.push({x,y,s,col,sz,t:0,life,vx:R(-10,10)});}
 function part(x,y,vx,vy,life,size,col,type=0,g=0){if(PT.length<420)PT.push({x,y,vx,vy,life,max:life,size,col,type,g});}
 function burst(x,y,n,col,sp=120,life=.5,size=3,g=0){for(let i=0;i<n;i++){const a=rnd()*TAU,s=R(.3,1)*sp;part(x,y,Math.cos(a)*s,Math.sin(a)*s,R(.5,1)*life,R(.6,1)*size,col,0,g);}}
+function sparks(x,y,n,col,a0,spread=1.2,sp=330){for(let i=0;i<n;i++){const a=a0+R(-spread,spread),s=R(.5,1)*sp;part(x,y,Math.cos(a)*s,Math.sin(a)*s,R(.12,.28),R(1.5,2.6),col,3);}}
 function ring(x,y,r,col,life=.4,w=4){SL.push({k:'ring',x,y,r,col,t:0,life,w});}

@@ -1,5 +1,5 @@
 // ---------- main update ----------
-function startGame(){setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
+function startGame(){setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;style=0;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
 function update(rdt){
  if(scene==='play'&&!paused){
   if(slowT>0){slowT-=rdt;if(slowT<=0)tScale=1;}else tScale=lerp(tScale,1,Math.min(1,rdt*4));
@@ -12,6 +12,7 @@ function update(rdt){
 function step(dt){
  P.t+=dt;if(P.perfCd>0)P.perfCd-=dt;if(P.inv>0)P.inv-=dt;if(P.stun>0)P.stun-=dt;if(P.crit>0)P.crit-=dt;if(P.parryT>0)P.parryT-=dt;if(P.roarT>0)P.roarT-=dt;if(P.rage>0){P.rage-=dt;if(rnd()<.5)part(P.x+R(-10,10),P.y-R(0,30),R(-10,10),R(-70,-30),.5,R(3,5),'#ff5a2a',1);}
  if(P.tailT>0)P.tailT-=dt;if(P.tailCd>0)P.tailCd-=dt;if(P.comboWin>0)P.comboWin-=dt;if(P.dashCd>0)P.dashCd-=dt;
+ style=Math.max(0,style-(3+style*.07)*dt);if(P.firing)P.fstreak=(P.fstreak||0)+dt;else P.fstreak=Math.max(0,(P.fstreak||0)-dt*2);
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;}}
  if(P.dead){P.vx*=.9;P.vy*=.9;}
  else{
@@ -27,6 +28,7 @@ function step(dt){
  if(P.dashT<=0&&P.hp<P.max*.3){P.lowHpT+=dt;}
  }
  for(const f of FR){f.t+=dt;f.tk=(f.tk||0)-dt;if(f.tk<=0){f.tk=.25;for(const e of E){if(e.dead||e.spawn>0||e.fireRes)continue;if(dist(e.x,e.y,f.x,f.y)<e.r+16){dmgEnemy(e,6*U.fire,{noKb:1,fire:1});e.burnT=Math.max(e.burnT,2*U.burn);}}}if(rnd()<.3)part(f.x+R(-8,8),f.y-R(0,8),0,-40,.4,R(4,7),'#ff7a2a',1);}FR=FR.filter(f=>f.t<2.2);
+ P.tgt=P.dead?null:nearestTarget();
  for(const c of CP){c.dieT+=dt;c.x+=c.kx*dt;c.y+=c.ky*dt;c.kx*=Math.pow(.02,dt);c.ky*=Math.pow(.02,dt);c.vz+=420*dt;c.zz=(c.zz||0)+c.vz*dt;if(c.zz>0){c.zz=0;c.vz*=-.3;}c.rot=(c.rot||0)+c.rv*dt*(c.dieT<.5?1:.2);}
  CP=CP.filter(c=>c.dieT<1.1);
  for(const e of E)if(!e.dead)updEnemy(e,dt);
@@ -98,7 +100,7 @@ function drawDragon(d){
  if(d.rage>0){ctx.fillStyle=`rgba(255,70,30,${.16+.08*Math.sin(d.t*16)})`;ctx.beginPath();ctx.arc(0,0,30+Math.sin(d.t*12)*3,0,TAU);ctx.fill();}
  if(d.crit>0){ctx.fillStyle='rgba(255,230,120,.18)';ctx.beginPath();ctx.arc(0,0,26+Math.sin(d.t*14)*2,0,TAU);ctx.fill();}
  ctx.scale(d.face*SZ,SZ);if(d.dead){ctx.translate(0,10);ctx.rotate(-Math.PI/2*.9);ctx.translate(0,-10);}ctx.translate(0,-bob);
- if(d.dashT>0)ctx.scale(1.18,.86);
+ if(d.dashT>0)ctx.scale(1.18,.86);else if(d.tailT>0){ctx.rotate(-.18);ctx.scale(1.12,.94);}
  const green='#4fbf5a',dark='#2f8a3f',belly='#f5d48a',bl='#d9ad5a';ctx.lineJoin='round';ctx.lineCap='round';
  const spin=d.tailT>0?(1-d.tailT/(d.tailStep===0?.3:.2))*TAU:0;const tw=Math.sin(d.t*5)*3+(d.tailT>0?Math.sin(spin)*9:0);
  ctx.fillStyle=green;ctx.strokeStyle=dark;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,4);ctx.quadraticCurveTo(-18,6+tw*.3,-21,0+tw);ctx.lineTo(-17,2+tw*.6);ctx.quadraticCurveTo(-13,9,-6,9);ctx.closePath();ctx.fill();ctx.stroke();

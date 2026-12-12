@@ -10,6 +10,7 @@ function render(){
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
  if(P.firing){ctx.save();ctx.globalCompositeOperation='lighter';const lx=P.x+Math.cos(P.aim)*70,ly=P.y-20+Math.sin(P.aim)*70,gr=ctx.createRadialGradient(lx,ly,5,lx,ly,150);gr.addColorStop(0,'rgba(255,140,50,.32)');gr.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=gr;ctx.fillRect(lx-150,ly-150,300,300);ctx.restore();}
+ if(P.tgt&&!P.tgt.dead&&P.tgt.spawn<=0&&scene==='play'){const t=P.tgt;ctx.save();ctx.translate(t.x,t.y+2);ctx.strokeStyle='rgba(255,225,130,.55)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.lineDashOffset=-time*18;ctx.beginPath();ctx.ellipse(0,0,t.r*(t.boss?1.6:1)+6,(t.r*(t.boss?1.6:1)+6)*.4,0,0,TAU);ctx.stroke();ctx.restore();}
  drawFX();drawParticles(true);
  for(const f of FT){const k=f.t/f.life;ctx.globalAlpha=k>.7?(1-k)/.3:1;txt(f.s,f.x,f.y,f.sz,f.col);ctx.globalAlpha=1;}
  ctx.restore();

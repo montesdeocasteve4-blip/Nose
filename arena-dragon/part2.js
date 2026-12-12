@@ -7,18 +7,18 @@ function hurtPlayer(n,sx,sy,src){
  if(P.dead||scene!=="play"||window.__god)return false;
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
- n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;P.inv=.7;combo=0;comboT=0;stats.hurt++;
+ n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;setTimeout(()=>{scene='over';endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
  return true;}
 function endRun(){gemGain=Math.floor(score/220)+wave*3+stats.perfect+stats.parry;meta.gems+=gemGain;meta.runs++;meta.bestW=Math.max(meta.bestW,wave);saveMeta();}
-function perfect(){P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
+function perfect(){addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
  ring(P.x,P.y-10,70,'#7fe3ff',.5,5);ftxt(P.x,P.y-52,'¡ESQUIVA PERFECTA!','#7fe3ff',14,1.2);SFX.parry();burst(P.x,P.y-10,16,'#9ff',200,.5,3);}
 let slowT=0;
-function parry(e){P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
+function parry(e){addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
  e.stun=e.boss?.9:1.6;e.state='move';e.st=0;e.kx=Math.cos(e.angP||0)*-160;e.ky=Math.sin(e.angP||0)*-160;e.cd=.8;
- hitstop(.14);shk(9);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();P.crit=Math.max(P.crit,2.5);
+ hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();P.crit=Math.max(P.crit,2.5);
  if(U.reflect)dmgEnemy(e,28*U.tail,{noKb:1});}
 // ---------- tail / fire / dash / roar ----------
 const TAIL=[{dmg:20,reach:58,arc:1.7,kb:230,dur:.2,hs:.05},{dmg:24,reach:62,arc:1.9,kb:260,dur:.2,hs:.06},{dmg:40,reach:74,arc:TAU,kb:420,dur:.3,hs:.12,gb:1}];
@@ -73,12 +73,12 @@ function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;
  e.hp-=n;e.flash=.09;stats.dmg+=n;
  if(!o.noKb&&o.kx!==undefined){const m=e.boss?.15:e.type==='shield'?.6:1;e.kx+=o.kx*m;e.ky+=o.ky*m;}
  if(o.fire){e.numAcc+=n;e.numT-=.1;if(e.numT<=0){e.numT=.45;ftxt(e.x+R(-8,8),e.y-38,Math.round(e.numAcc),'#ffb347',11,.6);e.numAcc=0;}if(rnd()<.25)part(e.x+R(-8,8),e.y-R(8,28),R(-20,20),R(-60,-20),.4,R(3,6),'#ff9a2a',1);}
- else{ftxt(e.x+R(-8,8),e.y-38,Math.round(n),P.crit>0?'#ffe36a':'#fff',P.crit>0?15:12,.7);burst(e.x,e.y-14,o.tail?8:5,'#ffd9a0',140,.3,2.5);SFX.hit();}
+ else{ftxt(e.x+R(-8,8),e.y-38,Math.round(n),P.crit>0?'#ffe36a':'#fff',P.crit>0?15:12,.7);burst(e.x,e.y-14,o.tail?6:4,'#ffd9a0',140,.3,2.5);if(o.src)sparks(e.x,e.y-14,o.tail?9:5,P.crit>0?'#ffe36a':'#fff',Math.atan2(e.y-o.src[1],e.x-o.src[0]));SFX.hit();}
  if(U.vamp&&!o.fire)P.hp=Math.min(P.max,P.hp+n*U.vamp*.1);else if(U.vamp&&o.fire)P.hp=Math.min(P.max,P.hp+n*U.vamp*.03);
- gainCombo(o.fire?.25:1);P.furia=Math.min(100,P.furia+(o.fire?.14:1.4)*U.furia*(e.boss?.7:1));
+ gainCombo(o.fire?.25:1);addStyle(o.fire?(P.fstreak>2?.02:.07):1.3);P.furia=Math.min(100,P.furia+(o.fire?.14:1.4)*U.furia*(e.boss?.7:1));
  if(e.hp<=0){killEnemy(e,o);return 2;}return 1;}
 function gainCombo(n){combo+=n;comboT=2.8;if(combo>bestCombo)bestCombo=combo|0;const c=combo|0;const th=[[10,'¡BIEN!'],[25,'¡GENIAL!'],[45,'¡ÉPICO!'],[70,'¡INCREÍBLE!'],[100,'¡LEGENDARIO!']];for(const[k,t]of th){if(c>=k&&(P.lastRank||0)<k){P.lastRank=k;banner(t,'combo x'+k,1.1);SFX.pick();}}if(c<5)P.lastRank=0;}
-function killEnemy(e,o){e.dead=true;if(!queue.length&&!E.some(q=>!q.dead&&q!==e)){slowT=1;tScale=.28;hitstop(.12);zoomK=Math.max(zoomK,.05);ftxt(e.x,e.y-70,'¡OLEADA LIMPIA!','#ffe36a',16,1.4);}e.dieT=0;e.rv=(e.kx>=0?1:-1)*R(3,7);e.kx*=1.6;e.ky*=1.6;e.vz=-R(90,160);if(CP.length<14)CP.push(e);kills++;stats.kills++;const m=1+Math.floor(combo/10)*.25;score+=Math.round(e.d.sc*m);SFX.die();
+function killEnemy(e,o){e.dead=true;if(!queue.length&&!E.some(q=>!q.dead&&q!==e)){slowT=1;tScale=.28;hitstop(.12);zoomK=Math.max(zoomK,.05);ftxt(e.x,e.y-70,'¡OLEADA LIMPIA!','#ffe36a',16,1.4);}e.dieT=0;e.rv=(e.kx>=0?1:-1)*R(3,7);e.kx*=1.6;e.ky*=1.6;e.vz=-R(90,160);if(CP.length<14)CP.push(e);kills++;stats.kills++;const m=(1+Math.floor(combo/10)*.25)*SMUL[rankIdx()];score+=Math.round(e.d.sc*m);addStyle(5);SFX.die();
  burst(e.x,e.y-14,e.boss?60:22,e.burnT>0?'#ff7a2a':'#ffd9a0',e.boss?330:210,.7,e.boss?6:4,120);ring(e.x,e.y-10,e.boss?120:46,'#fff',.35,5);
  hitstop(e.boss?.35:.07);shk(e.boss?26:7);if(e.boss){tScale=.2;slowT=1.2;flashWhite=.8;}
  if(U.boom&&!e.boss){ring(e.x,e.y-10,70,'#ff7a2a',.4,6);burst(e.x,e.y-10,14,'#ff7a2a',200,.4,4);for(const q of E)if(!q.dead&&q!==e&&dist(e.x,e.y,q.x,q.y)<75)dmgEnemy(q,26*U.fire,{kx:(q.x-e.x)*4,ky:(q.y-e.y)*4,fire:0});}
