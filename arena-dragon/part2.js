@@ -13,10 +13,11 @@ function hurtPlayer(n,sx,sy,src){
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;setTimeout(()=>{scene='over';endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
  return true;}
 function endRun(){gemGain=Math.floor(score/220)+wave*3+stats.perfect+stats.parry;meta.gems+=gemGain;meta.runs++;meta.bestW=Math.max(meta.bestW,wave);saveMeta();}
-function perfect(){addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
+function ringBlast(){if(!U.ringF)return;ring(P.x,P.y-8,110,'#ff7a2a',.5,8);burst(P.x,P.y-10,20,'#ff7a2a',240,.5,4);for(const e of E){if(e.dead||e.spawn>0)continue;if(dist(P.x,P.y,e.x,e.y)<115){dmgEnemy(e,40*U.fire,{noKb:1,fire:1});if(!e.fireRes)e.burnT=3*U.burn;}}}
+function perfect(){ringBlast();addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
  ring(P.x,P.y-10,70,'#7fe3ff',.5,5);ftxt(P.x,P.y-52,'¡ESQUIVA PERFECTA!','#7fe3ff',14,1.2);SFX.parry();burst(P.x,P.y-10,16,'#9ff',200,.5,3);}
 let slowT=0;
-function parry(e){addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
+function parry(e){ringBlast();addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
  e.stun=e.boss?.9:1.6;e.state='move';e.st=0;e.kx=Math.cos(e.angP||0)*-160;e.ky=Math.sin(e.angP||0)*-160;e.cd=.8;
  hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();P.crit=Math.max(P.crit,2.5);
  if(U.reflect)dmgEnemy(e,28*U.tail,{noKb:1});}
@@ -37,6 +38,7 @@ function doTail(){if(P.tailCd>0||P.over>0&&false)return;
  for(const b of BR){if(b.dead)continue;const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy);if(d<s.reach+14&&(s.arc>=TAU||Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))<s.arc/2+.3)){b.fuse=.05;hit++;}}
  for(const p of PR){if(p.fr||dist(P.x,P.y,p.x,p.y)>s.reach+10)continue;if(s.arc<TAU&&Math.abs(angDiff(P.aim,Math.atan2(p.y-P.y,p.x-P.x)))>s.arc/2)continue;p.fr=true;p.vx*=-1.5;p.vy*=-1.5;p.dmg*=3;p.life=2;SFX.parry();burst(p.x,p.y,8,'#ffe9a0',150,.3,2);}
  if(hit){hitstop(s.hs);shk(last?9:5);}
+ if(last&&U.quake){ring(P.x,P.y-6,150,'#ffd34a',.5,8);shk(12);for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(P.x,P.y,e.x,e.y);if(d<150&&d>s.reach*.6){const a=Math.atan2(e.y-P.y,e.x-P.x);dmgEnemy(e,34*U.tail,{kx:Math.cos(a)*300,ky:Math.sin(a)*300});}}}
  P.tailStep=(P.tailStep+1)%3;if(last)P.comboWin=0;}
 function chainZap(from){let n=0;for(const e of E){if(e===from||e.dead||n>=2+U.chain)continue;if(dist(from.x,from.y,e.x,e.y)<140){BM.push({k:'zap',x1:from.x,y1:from.y-14,x2:e.x,y2:e.y-14,t:0,life:.25});dmgEnemy(e,18*U.chain*U.tail,{noKb:1});n++;}}}
 function doDash(){if(P.dashCd>0||P.dead)return;const[mx,my]=moveVec();let a;if(mx||my)a=Math.atan2(my,mx);else{const t=nearestTarget();a=t?Math.atan2(P.y-t.y,P.x-t.x):(P.face>0?0:Math.PI);}
@@ -50,7 +52,7 @@ function fireTick(dt){const mt=nearestTarget();if(mt&&dist(P.x,P.y,mt.x,mt.y)<26
  const mx=P.x+P.face*18*SZ*.9,my=P.y-13*SZ-4*SZ;
  for(let i=0;i<3;i++){const a=P.aim+R(-.26,.26),sp=R(190,300);part(mx,my,Math.cos(a)*sp,Math.sin(a)*sp-8,R(.22,.4),R(4,9),rnd()<.4?'#ffe27a':rnd()<.5?'#ff9a2a':'#ff5a1a',1);}
  P.heat+=34*dt/U.cool*(P.crit>0?.3:1)*(P.rage>0?0:1);P.fireTick-=dt;P.fireSfx-=dt;if(P.fireSfx<=0){SFX.fire();P.fireSfx=.09;}
- if(P.fireTick<=0){P.fireTick=.1;const reach=135;for(const e of E){if(e.dead||e.spawn>0)continue;const dx=e.x-P.x,dy=e.y-14-(P.y-14),d=Math.hypot(dx,dy);if(d>reach+e.r)continue;if(Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))>.42+e.r/d)continue;
+ if(P.fireTick<=0){P.fireTick=.1;const reach=U.wide?165:135;for(const e of E){if(e.dead||e.spawn>0)continue;const dx=e.x-P.x,dy=e.y-14-(P.y-14),d=Math.hypot(dx,dy);if(d>reach+e.r)continue;if(Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))>(U.wide?.62:.42)+e.r/d)continue;
    dmgEnemy(e,4.6*U.fire*dmgMult(),{fire:1,kx:Math.cos(P.aim)*20,ky:Math.sin(P.aim)*20,src:[P.x,P.y]});if(!e.fireRes)e.burnT=Math.max(e.burnT,2.5*U.burn);}
   for(const b of BR){if(b.dead)continue;const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy);if(d<reach+10&&Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))<.45&&b.fuse===undefined)b.fuse=.35;}
   for(const p of PR){if(!p.fr&&dist(P.x,P.y,p.x,p.y)<reach&&Math.abs(angDiff(P.aim,Math.atan2(p.y-P.y,p.x-P.x)))<.4){p.life=0;burst(p.x,p.y,5,'#fa6',90,.3,2);}}}

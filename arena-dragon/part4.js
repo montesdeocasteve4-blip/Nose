@@ -15,6 +15,7 @@ function step(dt){
  if(P.furia>=100&&!P.rdy){P.rdy=1;ftxt(P.x,P.y-60,'¡RUGIDO LISTO!','#ffd34a',15,1.4);SFX.pick();}else if(P.furia<100)P.rdy=0;
  style=Math.max(0,style-(3+style*.07)*dt);if(P.firing)P.fstreak=(P.fstreak||0)+dt;else P.fstreak=Math.max(0,(P.fstreak||0)-dt*2);
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;}}
+ if(U.regen&&!P.dead&&P.hp<P.max)P.hp=Math.min(P.max,P.hp+U.regen*dt);
  if(P.dead){P.vx*=.9;P.vy*=.9;}
  else{
  if(P.over>0){P.over-=dt;P.heat=Math.max(0,P.heat-60*dt);if(P.over<=0)P.heat=0;}
