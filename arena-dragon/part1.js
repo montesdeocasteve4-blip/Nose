@@ -3,7 +3,7 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 const W=360,H=640,AX0=20,AX1=340,AY0=138,AY1=506,FLOORB=520;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let scale=1,dpr=1,offX=0,offY=0;
-function resize(){const iw=innerWidth,ih=innerHeight;scale=Math.min(iw/W,ih/H);dpr=Math.min(2,devicePixelRatio||1);
+let dprMax=2;function resize(){const iw=innerWidth,ih=innerHeight;scale=Math.min(iw/W,ih/H);dpr=Math.min(dprMax,devicePixelRatio||1);
  cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
 addEventListener('resize',resize);resize();
 const TAU=Math.PI*2,rnd=Math.random,R=(a,b)=>a+rnd()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;

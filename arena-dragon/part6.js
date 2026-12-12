@@ -9,7 +9,7 @@ function render(){
  // depth sort
  const L=[];for(const b of BR)L.push([b.y,b]);for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else if(o.bar)drawBarrel(o);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
- if(P.firing){ctx.save();ctx.globalCompositeOperation='lighter';const lx=P.x+Math.cos(P.aim)*70,ly=P.y-20+Math.sin(P.aim)*70,gr=ctx.createRadialGradient(lx,ly,5,lx,ly,150);gr.addColorStop(0,'rgba(255,140,50,.32)');gr.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=gr;ctx.fillRect(lx-150,ly-150,300,300);ctx.restore();}
+ if(P.firing){ctx.save();ctx.globalCompositeOperation='lighter';const lx=P.x+Math.cos(P.aim)*70,ly=P.y-20+Math.sin(P.aim)*70;ctx.globalAlpha=.32;ctx.drawImage(glowFor('255,120,40'),lx-150,ly-150,300,300);ctx.restore();}
  if(P.tgt&&!P.tgt.dead&&P.tgt.spawn<=0&&scene==='play'){const t=P.tgt;ctx.save();ctx.translate(t.x,t.y+2);ctx.strokeStyle='rgba(255,225,130,.55)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.lineDashOffset=-time*18;ctx.beginPath();ctx.ellipse(0,0,t.r*(t.boss?1.6:1)+6,(t.r*(t.boss?1.6:1)+6)*.4,0,0,TAU);ctx.stroke();ctx.restore();}
  drawFX();drawParticles(true);
  for(const f of FT){const k=f.t/f.life;ctx.globalAlpha=k>.7?(1-k)/.3:1;txt(f.s,f.x,f.y,f.sz,f.col);ctx.globalAlpha=1;}
@@ -61,7 +61,7 @@ function uiTap(x,y){if(scene==='menu'){if(y>212&&y<248&&Math.abs(x-W/2)<90){gmod
  else if(scene==='pick'){cards.forEach((c,i)=>{const r=cardRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)chooseCard(i);});}}
 // ---------- loop ----------
 let last=performance.now(),fpsA=60;
-function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);time+=scene==='play'?0:rdt;update(rdt);musicTick();render();requestAnimationFrame(frame);}
+let tU=0,tR=0,qT=0;function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);qT+=rdt;if(qT>2.5&&scene==='play'){qT=0;if(fpsA<44&&dpr>1){dprMax=Math.max(1,dpr-.35);resize();fpsA=60;}}time+=scene==='play'?0:rdt;const t0=performance.now();update(rdt);musicTick();const t1=performance.now();render();const t2=performance.now();tU=lerp(tU,t1-t0,.05);tR=lerp(tR,t2-t1,.05);requestAnimationFrame(frame);}
 if(!P){U=newU();P=newPlayer();stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};}
 requestAnimationFrame(frame);
-window.__dbg={get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
+window.__dbg={get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};

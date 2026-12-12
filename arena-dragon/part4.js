@@ -88,9 +88,12 @@ const THEMES=[
 const FLOORS=[];let TH=THEMES[0],themeIdx=0;function setTheme(i){themeIdx=i%THEMES.length;TH=THEMES[themeIdx];if(!FLOORS[themeIdx])FLOORS[themeIdx]=buildFloor(TH);FLOOR=FLOORS[themeIdx];}
 buildVig();setTheme(0);
 const TORCH=[[40,92],[320,92],[110,92],[250,92]];
+let GLOW=null;function mkGlow(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return c;}
+const GLOWT={};function glowFor(col){if(!GLOW)GLOW=mkGlow();if(GLOWT[col])return GLOWT[col];const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.drawImage(GLOW,0,0);g.globalCompositeOperation='source-in';g.fillStyle=`rgb(${col})`;g.fillRect(0,0,128,128);return GLOWT[col]=c;}
 function drawTorches(){for(const[x,y]of TORCH){ctx.fillStyle='#2a1d14';ctx.fillRect(x-3,y-4,6,22);ctx.fillStyle='#4a3524';ctx.fillRect(x-6,y-6,12,5);
   const f=Math.sin(time*13+x)*1.5,f2=Math.sin(time*9+x*3)*1.2;ctx.fillStyle=TH.f1;ctx.beginPath();ctx.moveTo(x-5,y-6);ctx.quadraticCurveTo(x-6+f,y-18,x+f2,y-27);ctx.quadraticCurveTo(x+6-f,y-18,x+5,y-6);ctx.fill();ctx.fillStyle=TH.f2;ctx.beginPath();ctx.moveTo(x-3,y-6);ctx.quadraticCurveTo(x-3,y-14,x+f2*.5,y-20);ctx.quadraticCurveTo(x+3,y-14,x+3,y-6);ctx.fill();
-  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x,y+30,4,x,y+30,110+f*4);gr.addColorStop(0,`rgba(${TH.glow},.20)`);gr.addColorStop(1,`rgba(${TH.glow},0)`);ctx.fillStyle=gr;ctx.fillRect(x-120,y-80,240,260);ctx.restore();}}
+  }
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.2;const gs=glowFor(TH.glow);for(const[x,y]of TORCH){const f=Math.sin(time*13+x)*4,r=120+f;ctx.drawImage(gs,x-r,y+30-r,r*2,r*2);}ctx.restore();}
 // ---------- drawing characters ----------
 function outline(w=2){ctx.strokeStyle='#140d0c';ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';}
 function shadow(x,y,rx,ry){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill();}
@@ -104,6 +107,7 @@ function drawDragon(d){
  if(d.rage>0){ctx.fillStyle=`rgba(255,70,30,${.16+.08*Math.sin(d.t*16)})`;ctx.beginPath();ctx.arc(0,0,30+Math.sin(d.t*12)*3,0,TAU);ctx.fill();}
  if(d.crit>0){ctx.fillStyle='rgba(255,230,120,.18)';ctx.beginPath();ctx.arc(0,0,26+Math.sin(d.t*14)*2,0,TAU);ctx.fill();}
  ctx.scale(d.face*SZ,SZ);if(d.dead){ctx.translate(0,10);ctx.rotate(-Math.PI/2*.9);ctx.translate(0,-10);}ctx.translate(0,-bob);
+ if(d.roarT>0){const k=Math.sin(Math.min(1,d.roarT/.9)*Math.PI);ctx.scale(1+.28*k,1+.28*k);ctx.rotate(-.12*k);}
  if(d.dashT>0)ctx.scale(1.18,.86);else if(d.tailT>0){ctx.rotate(-.18);ctx.scale(1.12,.94);}
  const SKc=SKINS[drawSkin]||SKINS[0],green=SKc.g,dark=SKc.d,belly=SKc.b,bl=SKc.bl;ctx.lineJoin='round';ctx.lineCap='round';
  const spin=d.tailT>0?(1-d.tailT/(d.tailStep===0?.3:.2))*TAU:0;const tw=Math.sin(d.t*5)*3+(d.tailT>0?Math.sin(spin)*9:0);
