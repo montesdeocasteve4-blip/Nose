@@ -51,8 +51,11 @@ function drawForge(){ctx.fillStyle='rgba(8,4,10,.88)';ctx.fillRect(0,0,W,H);txt(
  panel(W/2-70,548,140,40,10,'rgba(80,30,10,.9)');txt('VOLVER',W/2,568,18,'#ffe36a');txt('Gana gemas jugando: cuanto más lejos, más.',W/2,606,11,'#c9a05a');}
 function cardRect(i){return{x:24,y:120+i*118,w:W-48,h:104};}
 function drawCards(){ctx.fillStyle='rgba(8,4,10,.82)';ctx.fillRect(0,0,W,H);txt(bonusPick?'¡BOTÍN DE JEFE!':'¡OLEADA '+wave+' SUPERADA!',W/2,64,22,'#ffe36a');txt(bonusPick?'elige una mejora EXTRA':'elige una mejora',W/2,92,13,'#fff');
- cards.forEach((c,i)=>{const r=cardRect(i);const hv=Math.sin(time*3+i)*2;panel(r.x,r.y+hv,r.w,r.h,12,'rgba(40,26,18,.95)');ctx.fillStyle='rgba(255,200,100,.08)';ctx.fillRect(r.x+6,r.y+hv+6,r.w-12,r.h/2-6);
-  ctx.fillStyle='#140d0c';ctx.beginPath();ctx.arc(r.x+46,r.y+hv+52,32,0,TAU);ctx.fill();ctx.strokeStyle='#d9b33c';ctx.lineWidth=3;ctx.stroke();ctx.font='34px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(c.i,r.x+46,r.y+hv+54);
+ cards.forEach((c,i)=>{const r=cardRect(i);const hv=Math.sin(time*3+i)*2;const rar=c.max===1?['ÉPICA','#c58bff','rgba(60,30,90,.96)','197,139,255']:c.max?['RARA','#5ac8ff','rgba(22,44,66,.96)','90,200,255']:['COMÚN','#d9b33c','rgba(40,26,18,.95)','255,200,100'];
+  panel(r.x,r.y+hv,r.w,r.h,12,rar[2]);chamf(r.x,r.y+hv,r.w,r.h,8);ctx.strokeStyle=rar[1];ctx.lineWidth=2.2;ctx.stroke();
+  const gg=ctx.createLinearGradient(r.x,0,r.x+r.w,0);gg.addColorStop(0,`rgba(${rar[3]},.22)`);gg.addColorStop(1,`rgba(${rar[3]},0)`);ctx.fillStyle=gg;ctx.fillRect(r.x+6,r.y+hv+6,r.w-12,r.h-12);
+  txt(rar[0],r.x+r.w-14,r.y+hv+14,9.5,rar[1],'right');
+  ctx.fillStyle='#140d0c';ctx.beginPath();ctx.arc(r.x+46,r.y+hv+52,32,0,TAU);ctx.fill();ctx.strokeStyle=rar[1];ctx.lineWidth=3;ctx.stroke();ctx.font='34px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(c.i,r.x+46,r.y+hv+54);
   txt(c.n,r.x+92,r.y+hv+34,17,'#ffd34a','left');ctx.font='13px "Trebuchet MS",sans-serif';wrapTxt(c.d,r.x+92,r.y+hv+62,r.w-106,16);});}
 function wrapTxt(s,x,y,w,lh){ctx.font='700 13px "Trebuchet MS",Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';const words=s.split(' ');let line='';for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>w&&line){ctx.fillStyle='#e8d8c0';ctx.fillText(line,x,y);y+=lh;line=wd;}else line=t;}ctx.fillStyle='#e8d8c0';ctx.fillText(line,x,y);}
 function drawOver(){ctx.fillStyle='rgba(30,0,0,.78)';ctx.fillRect(0,0,W,H);txt('HAS CAÍDO',W/2,110,40,'#ff5a4a');if(newRec){const q=1+Math.sin(time*6)*.06;ctx.save();ctx.translate(W/2,140);ctx.scale(q,q);txt('¡NUEVO RÉCORD!',0,0,16,'#ffd34a');ctx.restore();}

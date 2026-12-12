@@ -43,7 +43,7 @@ function updEnemy(e,dt){
   break;}
  case'ogre':{
   if(e.state==='move'){moveE(e,dt,P.x,P.y,e.spd);if(d<100&&e.cd<=0&&e.spawn<=0){e.state='wind';e.st=e.d.wind*windF()+.3;e.face=dx>=0?1:-1;addZone(e.x,e.y,92,e.st,e.d.dmg*e.dm,e,{big:1});}}
-  else if(e.state==='wind'){e.st-=dt;if(e.st<=0){e.state='rec';e.st=e.d.rec;e.vuln=e.st;e.cd=R(1.4,2.4);shk(10);}}
+  else if(e.state==='wind'){e.st-=dt;if(e.st<=0){e.state='rec';e.st=e.d.rec;e.vuln=e.st;e.cd=R(1.4,2.4);shk(12);SFX.boom();burst(e.x,e.y-4,16,'#bbb',200,.5,4);if(wave>=15)for(let i=0;i<8;i++)shoot(e.x,e.y-10,i/8*TAU+.2,150,e.d.dmg*.4*e.dm,'orb',7);}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
  case'bomber':{
@@ -51,7 +51,7 @@ function updEnemy(e,dt){
   else if(e.state==='wind'){e.st-=dt;if(e.st<=0){const hit=dist(e.x,e.y,P.x,P.y)<74&&!P.dead;ring(e.x,e.y-10,76,'#ff9a2a',.4,8);ring(e.x,e.y-10,46,'#fff',.25,5);burst(e.x,e.y-12,22,'#ff7a2a',240,.5,5,60);shk(12);SFX.boom();
     if(hit){if(P.parryT>0&&!P.dashT)parry(e);else hurtPlayer(e.d.dmg*e.dm,e.x,e.y);}
     for(const q of E){if(q!==e&&!q.dead&&q.spawn<=0&&!q.boss&&dist(q.x,q.y,e.x,e.y)<70)dmgEnemy(q,30,{kx:0,ky:0,noKb:1});}
-    e.hp=0;killEnemy(e,{kx:0,ky:0});}}
+    e.hp=0;e.selfBoom=1;killEnemy(e,{kx:0,ky:0});}}
   break;}
  case'berserk':{
   if(e.state==='move'){const want=e.cw>0?150:110;if(d>want)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*50,e.y+Math.sin(pa)*50,e.spd*.8);}
@@ -143,7 +143,7 @@ function saveRun(){try{if(wave<2||P.dead)return;localStorage.setItem('dd_run',JS
 function clearRun(){try{localStorage.removeItem('dd_run');}catch(_){}}
 function getRun(){try{const r=JSON.parse(localStorage.getItem('dd_run')||'null');return r&&r.w>1?r:null;}catch(_){return null;}}
 function loadRun(){const r=getRun();if(!r){startGame();return;}gmode=r.gm;startGame();U=Object.assign(newU(),r.U);P.max=r.max;P.hp=Math.min(r.max,r.hp);wave=r.w;score=r.sc;stats=Object.assign(stats,r.st);bestCombo=r.bc;kills=r.k;won=r.won;E=[];PR=[];ZN=[];BM=[];FR=[];hintT=0;startWave();}
-function startWave(){saveRun();stats.hw=0;P.sh=U.shield;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS','OSCURIDAD'][(rnd()*4)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
+function startWave(){saveRun();if(wave===26&&gmode==='wave')setTimeout(()=>banner('¡MODO INFINITO!','sobrevive todo lo que puedas',2),2200);stats.hw=0;P.sh=U.shield;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS','OSCURIDAD'][(rnd()*4)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
 let spawnT=0,mtT=3;
 function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','Aviso en BLANCO → toca COLA = PARADA');else if(t==='archer')hint('arc','DASH atraviesa flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo frena el fuego: rómpelo con COLA x3');else if(t==='berserk')hint('ber','¡DASH justo al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes se aturden si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),12);
  if(queue.length&&spawnT<=0&&alive<cap&&!P.dead){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
