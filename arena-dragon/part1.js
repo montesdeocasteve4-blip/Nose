@@ -27,7 +27,7 @@ function recompute(){press.fire=false;for(const id in touches){const t=touches[i
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();const[x,y]=toLogical(e);try{cv.setPointerCapture(e.pointerId);}catch(_){}
  if(scene!=='play'){uiTap(x,y);return;}
  if(x>W-44&&y<62&&y>6){paused=!paused;return;}
- if(paused){if(x>110&&x<250&&y>350&&y<394){muted=!muted;return;}paused=false;return;}
+ if(paused){if(x>110&&x<250&&y>350&&y<394){muted=!muted;return;}if(x>110&&x<250&&y>410&&y<450){paused=false;P.hp=0;P.dead=true;endRun();scene='over';return;}paused=false;return;}
  const b=btnAt(x,y);if(b){touches[e.pointerId]={btn:b};if(!b.hold)edge[b.id]=true;b.down=true;recompute();return;}
  if(!stick.on&&x<200&&y>250){stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.dx=0;stick.dy=0;touches[e.pointerId]={stick:true};}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===stick.id){const[x,y]=toLogical(e);let dx=x-stick.ox,dy=y-stick.oy;const l=Math.hypot(dx,dy),m=46;if(l>m){stick.ox+=dx/l*(l-m);stick.oy+=dy/l*(l-m);dx=dx/l*m;dy=dy/l*m;}stick.dx=dx/m;stick.dy=dy/m;}});
@@ -39,10 +39,13 @@ function moveVec(){let x=stick.dx,y=stick.dy;if(keys.a||keys.arrowleft)x-=1;if(k
 // ---------- world state ----------
 let scene='menu',paused=false,time=0,tScale=1,freeze=0,shake=0,flashRed=0,flashWhite=0,bannerT=0,bannerTxt='',bannerSub='';
 let mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[],wave=1,queue=[],score=0,best=+(localStorage.getItem('dd_arena_best')||0),combo=0,comboT=0,bestCombo=0,kills=0,waveClearT=0,cards=[],U,intro=0,stats;
-const newU=()=>({fire:1,tail:1,hp:100,spd:1,cool:1,dashCd:1,burn:1,vamp:0,furia:1,armor:0,boom:0,chain:0,reflect:0,crit:0,pierce:0});
+const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,boom:0,chain:0,reflect:0,crit:0,pierce:0});
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
-let hintT=0,hintTxt='',tut=(()=>{try{return JSON.parse(localStorage.getItem('dd_tut')||'{}');}catch(e){return{};}})();
+const META_K=[['hp','CORAZÓN','+10 vida máx',i=>`${100+10*i} → ${110+10*i}`],['fire','LLAMA','+6% daño de fuego',0],['tail','COLA','+6% daño de cola',0],['spd','ALAS','+2% velocidad',0],['cool','FRÍO','+5% enfriamiento',0],['start','BRASAS','empiezas con +15 furia',0]];
+let meta=(()=>{try{return Object.assign({gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0},JSON.parse(localStorage.getItem('dd_meta')||'{}'));}catch(e){return{gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0};}})();
+const saveMeta=()=>{try{localStorage.setItem('dd_meta',JSON.stringify(meta));}catch(e){}};const metaCost=k=>Math.round(12*(1+meta[k]*.9)*(1+meta[k]*.15));
+let gemGain=0,hintT=0,hintTxt='',tut=(()=>{try{return JSON.parse(localStorage.getItem('dd_tut')||'{}');}catch(e){return{};}})();
 function hint(k,s){if(tut[k])return;tut[k]=1;try{localStorage.setItem('dd_tut',JSON.stringify(tut));}catch(e){}hintTxt=s;hintT=4.2;}
 let zoomK=0;function shk(n){shake=Math.max(shake,n);if(n>=14)zoomK=Math.max(zoomK,n>=22?.07:.04);}
 function hitstop(t){freeze=Math.max(freeze,t);}

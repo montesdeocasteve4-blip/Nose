@@ -1,5 +1,5 @@
 // ---------- main update ----------
-function startGame(){U=newU();P=newPlayer();E=[];CP=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
+function startGame(){U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
 function update(rdt){
  if(scene==='play'&&!paused){
   if(slowT>0){slowT-=rdt;if(slowT<=0)tScale=1;}else tScale=lerp(tScale,1,Math.min(1,rdt*4));

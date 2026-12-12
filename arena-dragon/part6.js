@@ -4,6 +4,7 @@ function render(){
  let sx=0,sy=0;if(shake>0){sx=R(-1,1)*shake*.5;sy=R(-1,1)*shake*.5;}
  ctx.save();ctx.translate(sx,sy);if(zoomK>0&&scene==='play'){const z=1+zoomK;ctx.translate(180,300);ctx.scale(z,z);ctx.translate(-180,-300);}ctx.drawImage(FLOOR,0,0);drawTorches();
  if(scene==='menu'){drawMenu();ctx.restore();return;}
+ if(scene==='forge'){drawForge();ctx.restore();return;}
  drawDust();drawTraps();drawTelegraphs();drawParticles(false);
  // depth sort
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
@@ -20,7 +21,7 @@ function render(){
  drawHUD();
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
  if(hintT>0){const a=Math.min(1,hintT*2,(4.2-hintT)*4);ctx.globalAlpha=a;panel(20,474,W-40,30,10);txt(hintTxt,W/2,489,11.5,'#ffe9b0');ctx.globalAlpha=1;}
- if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');}
+ if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');panel(110,410,140,40,12);txt('ABANDONAR',180,430,14,'#ff9a8a');}
  if(scene==='pick')drawCards();
  if(scene==='over')drawOver();
 }
@@ -31,8 +32,14 @@ function drawMenu(){
  if(d.firing){ctx.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const f=((time*3+i/14)%1);ctx.fillStyle=`rgba(255,${120+f*100|0},40,${.8*(1-f)})`;ctx.beginPath();ctx.arc(215+f*120,300+Math.sin(i+time*8)*8*f,6+f*16,0,TAU);ctx.fill();}ctx.globalCompositeOperation='source-over';}
  txt('DRAGO',W/2,120,52,'#7bd65a');txt('DUNGEON',W/2,166,44,'#ffd34a');txt('ARENA DE FUEGO',W/2,204,16,'#ffe9b0');
  panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA justo cuando golpean = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt('Rompe escudos con el 3er golpe de cola',W/2,492,11,'#ffd34a');
- const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,566);ctx.scale(p,p);panel(-100,-26,200,52,14,'rgba(80,30,10,.9)');txt('¡A LUCHAR!',0,0,24,'#ffe36a');ctx.restore();
- txt('mejor: '+best,W/2,620,12,'#c9a05a');}
+ const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,548);ctx.scale(p,p);panel(-100,-26,200,52,14,'rgba(80,30,10,.9)');txt('¡A LUCHAR!',0,0,24,'#ffe36a');ctx.restore();
+ panel(W/2-70,584,140,34,10);txt('FORJA  ◆'+meta.gems,W/2,601,14,'#9fd8ff');
+ txt('mejor: '+best+' · oleada '+meta.bestW,W/2,630,11,'#c9a05a');}
+function forgeRect(i){return{x:20,y:112+i*68,w:W-40,h:60};}
+function drawForge(){ctx.fillStyle='rgba(8,4,10,.88)';ctx.fillRect(0,0,W,H);txt('FORJA DEL DRAGÓN',W/2,40,24,'#ffd34a');txt('◆ '+meta.gems+' gemas',W/2,74,15,'#9fd8ff');
+ META_K.forEach((m,i)=>{const r=forgeRect(i),lv=meta[m[0]],c=metaCost(m[0]),ok=meta.gems>=c&&lv<10;panel(r.x,r.y,r.w,r.h,10,ok?'rgba(50,36,22,.95)':'rgba(26,18,14,.95)');txt(m[1],r.x+14,r.y+20,15,'#ffe9b0','left');txt(m[2],r.x+14,r.y+42,11,'#d8c8a8','left');for(let k=0;k<10;k++){ctx.fillStyle=k<lv?'#ffd34a':'#3a2a1a';ctx.fillRect(r.x+170+k*7.5,r.y+14,6,10);}
+  txt(lv>=10?'MAX':'◆'+c,r.x+r.w-14,r.y+42,14,lv>=10?'#9fe08a':ok?'#9fd8ff':'#7a6a60','right');});
+ panel(W/2-70,544,140,40,10,'rgba(80,30,10,.9)');txt('VOLVER',W/2,564,18,'#ffe36a');txt('Gana gemas jugando: cuanto más lejos, más.',W/2,606,11,'#c9a05a');}
 function cardRect(i){return{x:24,y:120+i*118,w:W-48,h:104};}
 function drawCards(){ctx.fillStyle='rgba(8,4,10,.82)';ctx.fillRect(0,0,W,H);txt('¡OLEADA '+wave+' SUPERADA!',W/2,64,22,'#ffe36a');txt('elige una mejora',W/2,92,13,'#fff');
  cards.forEach((c,i)=>{const r=cardRect(i);const hv=Math.sin(time*3+i)*2;panel(r.x,r.y+hv,r.w,r.h,12,'rgba(40,26,18,.95)');ctx.fillStyle='rgba(255,200,100,.08)';ctx.fillRect(r.x+6,r.y+hv+6,r.w-12,r.h/2-6);
@@ -42,8 +49,10 @@ function wrapTxt(s,x,y,w,lh){ctx.font='700 13px "Trebuchet MS",Arial,sans-serif'
 function drawOver(){ctx.fillStyle='rgba(30,0,0,.78)';ctx.fillRect(0,0,W,H);txt('HAS CAÍDO',W/2,110,40,'#ff5a4a');
  panel(30,160,300,260,14);const rows=[['Oleada',wave],['Puntos',score],['Récord',Math.max(best,score)],['Enemigos',stats.kills],['Mejor combo',bestCombo],['Paradas',stats.parry],['Esquivas perfectas',stats.perfect],['Rugidos',stats.roars]];
  rows.forEach((r,i)=>{txt(r[0],50,186+i*29,14,'#e8d8c0','left');txt(String(r[1]),310,186+i*29,15,'#ffe36a','right');});
- const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,500);ctx.scale(p,p);panel(-110,-28,220,56,14,'rgba(80,30,10,.9)');txt('OTRA VEZ',0,0,26,'#ffe36a');ctx.restore();}
-function uiTap(x,y){if(scene==='menu'||scene==='over'){if(scene==='menu'||y>440)startGame();}
+ txt('+'+gemGain+' ◆ gemas',W/2,432,18,'#9fd8ff');const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,500);ctx.scale(p,p);panel(-110,-28,220,56,14,'rgba(80,30,10,.9)');txt('OTRA VEZ',0,0,26,'#ffe36a');ctx.restore();panel(W/2-60,570,120,34,10);txt('MENÚ',W/2,587,16,'#e8d8c0');}
+function uiTap(x,y){if(scene==='menu'){if(y>580&&y<625){scene='forge';return;}startGame();return;}
+ if(scene==='forge'){if(y>540&&y<590&&Math.abs(x-W/2)<80){scene='menu';return;}META_K.forEach((m,i)=>{const r=forgeRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h){const c=metaCost(m[0]);if(meta.gems>=c&&meta[m[0]]<10){meta.gems-=c;meta[m[0]]++;saveMeta();SFX.pick();}}});return;}
+ if(scene==='over'){if(y>560)scene='menu';else if(y>440)startGame();}
  else if(scene==='pick'){cards.forEach((c,i)=>{const r=cardRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)chooseCard(i);});}}
 // ---------- loop ----------
 let last=performance.now(),fpsA=60;
