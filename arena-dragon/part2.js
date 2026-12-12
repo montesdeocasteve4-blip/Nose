@@ -67,6 +67,7 @@ const DEF={
  assassin:{hp:44,spd:80,r:11,reach:42,arc:1.7,wind:.5,rec:.85,dmg:15,cost:2.6,sc:280},
  lancer:{hp:58,spd:62,r:12,reach:116,arc:.5,wind:.8,rec:.95,dmg:13,cost:2,sc:200},
  knight:{hp:175,spd:66,r:14,reach:50,arc:2.0,wind:.5,rec:1.0,dmg:15,cost:3.6,sc:420},
+ bomber:{hp:30,spd:112,r:11,reach:20,wind:.9,rec:1,dmg:24,cost:2.2,sc:160,name:'Bombardero'},
  berserk:{hp:78,spd:86,r:14,reach:30,wind:.75,rec:1.1,dmg:20,cost:2.8,sc:260},
  boss1:{hp:760,spd:46,r:25,reach:60,dmg:22,sc:2500,boss:1,name:'REY PALADÍN'},
  boss2:{hp:640,spd:50,r:21,dmg:18,sc:3000,boss:1,name:'ARCHIMAGO VAEL'},

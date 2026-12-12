@@ -41,6 +41,13 @@ function updEnemy(e,dt){
   else if(e.state==='wind'){e.st-=dt;e.face=dx>=0?1:-1;if(e.tgt&&e.tgt.dead)e.tgt=null;if(e.st<=0){const t=e.tgt;if(t){t.hp=Math.min(t.max,t.hp+t.max*.25);BM.push({k:'zap',x1:e.x,y1:e.y-24,x2:t.x,y2:t.y-16,t:0,life:.35,col:'#7fff9f'});ftxt(t.x,t.y-48,'+'+Math.round(t.max*.25),'#6dff8a',12,.9);burst(t.x,t.y-14,10,'#6dff8a',100,.5,3);}e.state='rec';e.st=e.d.rec;e.cd=R(2.2,3.2);}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
+ case'bomber':{
+  if(e.state==='move'){moveE(e,dt,P.x+Math.sin(e.t*3)*40,P.y+Math.cos(e.t*3)*30,e.spd);if(d<64&&e.spawn<=0){e.state='wind';e.st=e.d.wind*windF();SFX.warn();}}
+  else if(e.state==='wind'){e.st-=dt;if(e.st<=0){const hit=dist(e.x,e.y,P.x,P.y)<74&&!P.dead;ring(e.x,e.y-10,76,'#ff9a2a',.4,8);ring(e.x,e.y-10,46,'#fff',.25,5);burst(e.x,e.y-12,22,'#ff7a2a',240,.5,5,60);shk(12);SFX.boom();
+    if(hit){if(P.parryT>0&&!P.dashT)parry(e);else hurtPlayer(e.d.dmg*e.dm,e.x,e.y);}
+    for(const q of E){if(q!==e&&!q.dead&&q.spawn<=0&&!q.boss&&dist(q.x,q.y,e.x,e.y)<70)dmgEnemy(q,30,{kx:0,ky:0,noKb:1});}
+    e.hp=0;killEnemy(e,{kx:0,ky:0});}}
+  break;}
  case'berserk':{
   if(e.state==='move'){const want=e.cw>0?150:110;if(d>want)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*50,e.y+Math.sin(pa)*50,e.spd*.8);}
    if(e.cd<=0&&d<260&&attackers()<maxAtk()){e.state='wind';e.st=e.d.wind*windF();e.ang=ap;SFX.warn();}}
@@ -120,7 +127,7 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-function planWave(w){const q=[];if(gmode==='boss'){q.push(['boss1','boss2','boss3','boss4'][(w/5-1)%4|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
+function planWave(w){const q=[];if(gmode==='boss'){q.push(['boss1','boss2','boss3','boss4'][(w/5-1)%4|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['bomber',6,2.2],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
  if(boss){const b=['boss1','boss2','boss3','boss4'][(w/5-1)%4|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
