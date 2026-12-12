@@ -7,7 +7,7 @@ function hurtPlayer(n,sx,sy,src){
  if(P.dead||scene!=="play"||window.__god)return false;
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
- n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
+ n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;hintT=0;PR=[];setTimeout(()=>{if(scene!=='play'||!P.dead)return;scene='over';endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}

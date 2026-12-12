@@ -1,3 +1,4 @@
+let hbT=0;
 // ---------- main update ----------
 function startGame(){won=false;bonusPick=false;setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];BR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=gmode==='boss'?5:1;style=0;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();hint('mov','Joystick mueve · mantén FUEGO · toca COLA');}
 function update(rdt){
@@ -15,6 +16,7 @@ function step(dt){
  if(P.furia>=100&&!P.rdy){P.rdy=1;ftxt(P.x,P.y-60,'¡RUGIDO LISTO!','#ffd34a',15,1.4);SFX.pick();}else if(P.furia<100)P.rdy=0;
  style=Math.max(0,style-(3+style*.07)*dt);if(P.firing)P.fstreak=(P.fstreak||0)+dt;else P.fstreak=Math.max(0,(P.fstreak||0)-dt*2);
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;}}
+ if(P.hp<P.max*.3&&!P.dead){hbT=(hbT||0)-dt;if(hbT<=0){hbT=.75;tone(55,.12,'sine',.18,-10);setTimeout(()=>tone(48,.12,'sine',.14,-10),160);}}
  if(U.regen&&!P.dead&&P.hp<P.max)P.hp=Math.min(P.max,P.hp+U.regen*dt);
  if(P.dead){P.vx*=.9;P.vy*=.9;}
  else{
