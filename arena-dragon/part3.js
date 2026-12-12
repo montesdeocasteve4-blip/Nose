@@ -4,7 +4,7 @@ function addBeam(x,y,a,len,w,delay,dur,dmg,owner){BM.push({k:'beam',x,y,a,len,w,
 function shoot(x,y,a,sp,dmg,k='arrow',r=6,life=3){PR.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,dmg,k,r,life,fr:false});}
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(px-(x1+dx*t),py-(y1+dy*t));}
 function inCone(e,reach,arc){const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);return d<reach+P.r&&Math.abs(angDiff(e.ang,Math.atan2(dy,dx)))<arc/2+.1;}
-function attackers(){let n=0;for(const e of E)if(!e.dead&&(e.state==='wind'||e.state==='charge')&&!e.boss&&(e.type==='soldier'||e.type==='shield'||e.type==='berserk'||e.type==='lancer'||e.type==='knight'))n++;return n;}
+function attackers(){let n=0;for(const e of E)if(!e.dead&&(e.state==='wind'||e.state==='charge')&&!e.boss&&(e.type==='soldier'||e.type==='shield'||e.type==='berserk'||e.type==='lancer'||e.type==='knight'||e.type==='assassin'))n++;return n;}
 const maxAtk=()=>Math.min(4,2+Math.floor(wave/5));
 function moveE(e,dt,tx,ty,sp){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;}
 function updEnemy(e,dt){
@@ -27,6 +27,18 @@ function updEnemy(e,dt){
   else if(e.state==='wind'){e.st-=dt;if(e.st>.18)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){e.angP=e.ang;e.x+=Math.cos(e.ang)*10;e.y+=Math.sin(e.ang)*10;
     ring(e.x+Math.cos(e.ang)*22,e.y-14+Math.sin(e.ang)*22,22,'#fff',.15,2);
     const big=e.type==='knight'&&e.cmb===2;if(inCone(e,e.d.reach+(big?16:8),big?2.7:e.d.arc)){if(P.parryT>0&&!P.dashT){parry(e);e.cmb=0;e.stun=2.1;e.vuln=2.4;e.swing=.2;break;}else hurtPlayer(e.d.dmg*e.dm*(big?1.6:1),e.x,e.y);}e.swing=.2;if(e.type==='knight'&&e.cmb<2){e.cmb++;e.state='wind';e.st=e.cmb===2?.6:.36;e.ang=ap;SFX.warn();}else{e.cmb=0;e.state='rec';e.st=e.d.rec;e.cd=R(.5,1.1);}}}
+  else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
+  break;}
+ case'assassin':{
+  if(e.state==='move'){const pa=ap+Math.PI/2*e.cw;if(d>170)moveE(e,dt,P.x,P.y,e.spd);else moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.8);
+   if(e.cd<=0&&attackers()<maxAtk()){burst(e.x,e.y-14,10,'#7a6aa8',120,.4,3);e.x=clamp(P.x-P.face*46+R(-10,10),AX0+14,AX1-14);e.y=clamp(P.y+R(-26,26),AY0+10,AY1-2);burst(e.x,e.y-14,10,'#7a6aa8',120,.4,3);e.state='wind';e.st=e.d.wind;e.ang=Math.atan2(P.y-e.y,P.x-e.x);SFX.warn();}}
+  else if(e.state==='wind'){e.st-=dt;if(e.st>.15)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){e.angP=e.ang;e.x+=Math.cos(e.ang)*14;e.y+=Math.sin(e.ang)*14;if(inCone(e,e.d.reach+6,e.d.arc)){if(P.parryT>0&&!P.dashT){parry(e);e.stun=2.4;e.vuln=2.4;}else hurtPlayer(e.d.dmg*e.dm,e.x,e.y);}e.swing=.2;e.state='rec';e.st=e.d.rec;e.cd=R(2.2,3.4);}}
+  else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
+  break;}
+ case'healer':{
+  if(e.state==='move'){if(d<150)moveE(e,dt,e.x-dx/d*100,e.y-dy/d*100,e.spd*1.4);else if(d>e.d.keep+30)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.5);}
+   if(e.cd<=0){let t=null,bh=.88;for(const o of E){if(o===e||o.dead||o.spawn>0)continue;const f=o.hp/o.max;if(f<bh&&dist(e.x,e.y,o.x,o.y)<340){bh=f;t=o;}}if(t){e.tgt=t;e.state='wind';e.st=e.d.wind;SFX.warn();}else e.cd=.6;}}
+  else if(e.state==='wind'){e.st-=dt;e.face=dx>=0?1:-1;if(e.tgt&&e.tgt.dead)e.tgt=null;if(e.st<=0){const t=e.tgt;if(t){t.hp=Math.min(t.max,t.hp+t.max*.25);BM.push({k:'zap',x1:e.x,y1:e.y-24,x2:t.x,y2:t.y-16,t:0,life:.35,col:'#7fff9f'});ftxt(t.x,t.y-48,'+'+Math.round(t.max*.25),'#6dff8a',12,.9);burst(t.x,t.y-14,10,'#6dff8a',100,.5,3);}e.state='rec';e.st=e.d.rec;e.cd=R(2.2,3.2);}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
  case'berserk':{
@@ -108,7 +120,7 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6],['lancer',6,2]];
+function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
  if(boss){const b=['boss1','boss2','boss3','boss4'][(w/5-1)%4|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
