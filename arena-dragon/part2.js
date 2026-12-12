@@ -20,6 +20,10 @@ function parry(e){addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furi
  e.stun=e.boss?.9:1.6;e.state='move';e.st=0;e.kx=Math.cos(e.angP||0)*-160;e.ky=Math.sin(e.angP||0)*-160;e.cd=.8;
  hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();P.crit=Math.max(P.crit,2.5);
  if(U.reflect)dmgEnemy(e,28*U.tail,{noKb:1});}
+function boom(b){if(b.dead)return;b.dead=true;ring(b.x,b.y-10,80,'#ff9a2a',.45,8);ring(b.x,b.y-10,50,'#fff',.3,5);burst(b.x,b.y-12,26,'#ff7a2a',260,.6,5,60);burst(b.x,b.y-12,10,'#ffd34a',320,.4,4);shk(14);hitstop(.07);SFX.boom();
+ for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(b.x,b.y,e.x,e.y);if(d<82){const a=Math.atan2(e.y-b.y,e.x-b.x);dmgEnemy(e,(e.boss?40:62)*U.fire,{kx:Math.cos(a)*420,ky:Math.sin(a)*420,noKb:e.boss?1:0});if(!e.boss)e.stun=Math.max(e.stun,.9);if(!e.fireRes)e.burnT=Math.max(e.burnT,2.5);}}
+ if(dist(b.x,b.y,P.x,P.y)<64&&!P.dead)hurtPlayer(12,b.x,b.y);
+ for(const o of BR)if(!o.dead&&dist(o.x,o.y,b.x,b.y)<90)o.fuse=.18;ftxt(b.x,b.y-30,'¡BOOM!','#ffb347',14,.8);}
 // ---------- tail / fire / dash / roar ----------
 const TAIL=[{dmg:20,reach:58,arc:1.7,kb:230,dur:.2,hs:.05},{dmg:24,reach:62,arc:1.9,kb:260,dur:.2,hs:.06},{dmg:40,reach:74,arc:TAU,kb:420,dur:.3,hs:.12,gb:1}];
 function doTail(){if(P.tailCd>0||P.over>0&&false)return;
@@ -30,6 +34,7 @@ function doTail(){if(P.tailCd>0||P.over>0&&false)return;
  SL.push({k:'slash',x:P.x,y:P.y-12,a:P.aim,r:s.reach,arc:s.arc,t:0,life:.22,step:P.tailStep});SFX.tail();
  let hit=0;for(const e of E){if(e.dead||e.spawn>0)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>s.reach+e.r)continue;if(s.arc<TAU&&Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))>s.arc/2+.2&&d>e.r+14)continue;
   const dm=s.dmg*U.tail*dmgMult();if(dmgEnemy(e,dm,{kx:dx/d*s.kb,ky:dy/d*s.kb,gb:s.gb||(e.guarding&&P.tailStep>=1)?1:0,tail:1,src:[P.x,P.y]}))hit++;if(U.chain&&last)chainZap(e);}
+ for(const b of BR){if(b.dead)continue;const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy);if(d<s.reach+14&&(s.arc>=TAU||Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))<s.arc/2+.3)){b.fuse=.05;hit++;}}
  for(const p of PR){if(p.fr||dist(P.x,P.y,p.x,p.y)>s.reach+10)continue;if(s.arc<TAU&&Math.abs(angDiff(P.aim,Math.atan2(p.y-P.y,p.x-P.x)))>s.arc/2)continue;p.fr=true;p.vx*=-1.5;p.vy*=-1.5;p.dmg*=3;p.life=2;SFX.parry();burst(p.x,p.y,8,'#ffe9a0',150,.3,2);}
  if(hit){hitstop(s.hs);shk(last?9:5);}
  P.tailStep=(P.tailStep+1)%3;if(last)P.comboWin=0;}
@@ -47,6 +52,7 @@ function fireTick(dt){const mt=nearestTarget();if(mt&&dist(P.x,P.y,mt.x,mt.y)<26
  P.heat+=34*dt/U.cool*(P.crit>0?.3:1)*(P.rage>0?0:1);P.fireTick-=dt;P.fireSfx-=dt;if(P.fireSfx<=0){SFX.fire();P.fireSfx=.09;}
  if(P.fireTick<=0){P.fireTick=.1;const reach=135;for(const e of E){if(e.dead||e.spawn>0)continue;const dx=e.x-P.x,dy=e.y-14-(P.y-14),d=Math.hypot(dx,dy);if(d>reach+e.r)continue;if(Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))>.42+e.r/d)continue;
    dmgEnemy(e,4.6*U.fire*dmgMult(),{fire:1,kx:Math.cos(P.aim)*20,ky:Math.sin(P.aim)*20,src:[P.x,P.y]});if(!e.fireRes)e.burnT=Math.max(e.burnT,2.5*U.burn);}
+  for(const b of BR){if(b.dead)continue;const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy);if(d<reach+10&&Math.abs(angDiff(P.aim,Math.atan2(dy,dx)))<.45&&b.fuse===undefined)b.fuse=.35;}
   for(const p of PR){if(!p.fr&&dist(P.x,P.y,p.x,p.y)<reach&&Math.abs(angDiff(P.aim,Math.atan2(p.y-P.y,p.x-P.x)))<.4){p.life=0;burst(p.x,p.y,5,'#fa6',90,.3,2);}}}
  if(P.heat>=100){P.heat=100;P.over=2.2;ftxt(P.x,P.y-50,'¡SOBRECALENTADO!','#ff7a5a',13,1.2);SFX.hurt();}}
 // ---------- enemies ----------

@@ -7,7 +7,7 @@ function render(){
  if(scene==='forge'){drawForge();ctx.restore();return;}
  drawDust();drawTraps();for(const f of FR){ctx.fillStyle=`rgba(255,${100+f.t*40|0},30,${.4*(1-f.t/2.2)})`;ctx.beginPath();ctx.ellipse(f.x,f.y,15,9,0,0,TAU);ctx.fill();}drawTelegraphs();drawParticles(false);
  // depth sort
- const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
+ const L=[];for(const b of BR)L.push([b.y,b]);for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else if(o.bar)drawBarrel(o);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
  if(P.firing){ctx.save();ctx.globalCompositeOperation='lighter';const lx=P.x+Math.cos(P.aim)*70,ly=P.y-20+Math.sin(P.aim)*70,gr=ctx.createRadialGradient(lx,ly,5,lx,ly,150);gr.addColorStop(0,'rgba(255,140,50,.32)');gr.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=gr;ctx.fillRect(lx-150,ly-150,300,300);ctx.restore();}
  if(P.tgt&&!P.tgt.dead&&P.tgt.spawn<=0&&scene==='play'){const t=P.tgt;ctx.save();ctx.translate(t.x,t.y+2);ctx.strokeStyle='rgba(255,225,130,.55)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.lineDashOffset=-time*18;ctx.beginPath();ctx.ellipse(0,0,t.r*(t.boss?1.6:1)+6,(t.r*(t.boss?1.6:1)+6)*.4,0,0,TAU);ctx.stroke();ctx.restore();}
@@ -32,7 +32,7 @@ function drawMenu(){
  ctx.save();ctx.translate(180,330);ctx.scale(2.4,2.4);ctx.translate(-180,-330);drawDragon(d);ctx.restore();
  if(d.firing){ctx.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const f=((time*3+i/14)%1);ctx.fillStyle=`rgba(255,${120+f*100|0},40,${.8*(1-f)})`;ctx.beginPath();ctx.arc(215+f*120,300+Math.sin(i+time*8)*8*f,6+f*16,0,TAU);ctx.fill();}ctx.globalCompositeOperation='source-over';}
  txt('DRAGO',W/2,120,52,'#7bd65a');txt('DUNGEON',W/2,166,44,'#ffd34a');txt('ARENA DE FUEGO',W/2,204,16,'#ffe9b0');
- panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA justo cuando golpean = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt('Rompe escudos con el 3er golpe de cola',W/2,492,11,'#ffd34a');
+ panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA cuando el aviso parpadea blanco = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt('Rompe escudos con el 3er golpe de cola',W/2,492,11,'#ffd34a');
  const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,548);ctx.scale(p,p);panel(-100,-26,200,52,14,'rgba(80,30,10,.9)');txt('¡A LUCHAR!',0,0,24,'#ffe36a');ctx.restore();
  panel(W/2-70,584,140,34,10);txt('FORJA  ◆'+meta.gems,W/2,601,14,'#9fd8ff');
  txt('mejor: '+best+' · oleada '+meta.bestW,W/2,630,11,'#c9a05a');}

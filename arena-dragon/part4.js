@@ -1,5 +1,5 @@
 // ---------- main update ----------
-function startGame(){bonusPick=false;setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;style=0;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();hint('mov','Joystick = moverte · mantén FUEGO · toca COLA para combos');}
+function startGame(){bonusPick=false;setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];BR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;style=0;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();hint('mov','Joystick mueve · mantén FUEGO · toca COLA');}
 function update(rdt){
  if(scene==='play'&&!paused){
   if(slowT>0){slowT-=rdt;if(slowT<=0)tScale=1;}else tScale=lerp(tScale,1,Math.min(1,rdt*4));
@@ -23,6 +23,7 @@ function step(dt){
  if(edge.tail&&P.stun<=0)doTail();if(edge.dash&&P.stun<=0)doDash();if(edge.roar)doRoar();
  const[mx,my]=moveVec();let sp=130*U.spd*(P.firing?.62:1)*(P.tailT>0?.55:1)*(P.over>0?.8:1);
  if(P.dashT>0){P.dashT-=dt;sp=0;P.x+=P.dd[0]*620*dt;P.y+=P.dd[1]*620*dt;if(rnd()<.8)part(P.x,P.y-10,0,0,.3,R(8,14),'rgba(120,255,140,.5)',2);if(U.dashFire&&(P.ft=(P.ft||0)-dt)<=0){P.ft=.03;FR.push({x:P.x,y:P.y,t:0});}
+  for(const b of BR)if(!b.dead&&b.fuse===undefined&&dist(P.x,P.y,b.x,b.y)<26)b.fuse=.05;
   for(const e of E){if(e.dead||e.spawn>0||P.dashHit.includes(e))continue;if(dist(P.x,P.y,e.x,e.y)<e.r+P.r+8){P.dashHit.push(e);dmgEnemy(e,12*U.tail*dmgMult(),{kx:P.dd[0]*200,ky:P.dd[1]*200,src:[P.x,P.y],gb:e.guarding?1:0,tail:1});if(e.guarding){}}}}
  else if(P.stun<=0){P.vx=lerp(P.vx,mx*sp,Math.min(1,dt*14));P.vy=lerp(P.vy,my*sp,Math.min(1,dt*14));if(!P.firing&&P.tailT<=0&&Math.abs(mx)>.2)P.face=mx>0?1:-1;}
  P.x+=P.vx*dt;P.y+=P.vy*dt;P.x=clamp(P.x,AX0+P.r,AX1-P.r);P.y=clamp(P.y,AY0+10,AY1);
@@ -34,6 +35,7 @@ function step(dt){
  CP=CP.filter(c=>c.dieT<1.1);
  for(const e of E)if(!e.dead)updEnemy(e,dt);
  E=E.filter(e=>!e.dead);
+ for(const b of BR){if(b.fuse!==undefined&&!b.dead){b.fuse-=dt;if(rnd()<.6)part(b.x+R(-4,4),b.y-20,R(-20,20),-60,.3,3,'#ffd34a',1);if(b.fuse<=0)boom(b);}}BR=BR.filter(b=>!b.dead);
  updHazards(dt);updTraps(dt);updWaves(dt);
  for(const k of PK){k.t+=dt;k.vy+=300*dt;if(k.t<.5)k.y+=k.vy*dt*.5;const d=dist(P.x,P.y,k.x,k.y);if(k.t>.35&&d<70){k.x+=(P.x-k.x)*dt*6;k.y+=(P.y-6-k.y)*dt*6;}
   if(d<22&&!P.dead){k.t=999;if(k.k==='heart'){P.hp=Math.min(P.max,P.hp+14);ftxt(P.x,P.y-50,'+14','#6dff8a',13,.8);burst(P.x,P.y-10,8,'#6dff8a',100,.4,3);}else{P.furia=Math.min(100,P.furia+12);ftxt(P.x,P.y-50,'+furia','#ffd34a',11,.8);burst(P.x,P.y-10,8,'#ffd34a',100,.4,3);}SFX.pick();}}
