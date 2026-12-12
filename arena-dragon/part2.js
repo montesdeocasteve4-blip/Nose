@@ -78,7 +78,7 @@ function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;
    if(o.gb){e.guarding=false;e.stun=1.7;e.guardBreak=3.5;n*=1.8;ring(e.x,e.y-14,48,'#ffd34a',.4,5);ftxt(e.x,e.y-52,'¡GUARDIA ROTA!','#ffd34a',13,1);hitstop(.1);shk(8);SFX.big();}
    else{n*=o.fire?.08:.3;if(!o.fire&&(e.numT-=1)<0){e.numT=.15;burst(e.x+Math.cos(a)*14,e.y-14+Math.sin(a)*14,4,'#fff',120,.2,2);SFX.parry();}o.noKb=1;}}}
  if(e.fireRes&&o.fire){n*=.1;if(rnd()<.3)burst(e.x,e.y-20,2,'#999',80,.2,2);}if(e.vuln>0)n*=1.4;if(e.stun>0&&!o.fire)n*=1.15;
- e.hp-=n;e.flash=.09;stats.dmg+=n;
+ e.hp-=n;if(!o.fire)e.flash=.08;stats.dmg+=n;
  if(!o.noKb&&o.kx!==undefined){const m=e.boss?.15:e.type==='shield'?.6:1;e.kx+=o.kx*m;e.ky+=o.ky*m;}
  if(o.fire){e.numAcc+=n;e.numT-=.1;if(e.numT<=0){e.numT=.45;ftxt(e.x+R(-8,8),e.y-38,Math.round(e.numAcc),'#ffb347',11,.6);e.numAcc=0;}if(rnd()<.25)part(e.x+R(-8,8),e.y-R(8,28),R(-20,20),R(-60,-20),.4,R(3,6),'#ff9a2a',1);}
  else{ftxt(e.x+R(-8,8),e.y-38,Math.round(n),P.crit>0?'#ffe36a':'#fff',P.crit>0?15:12,.7);burst(e.x,e.y-14,o.tail?6:4,'#ffd9a0',140,.3,2.5);if(o.src)sparks(e.x,e.y-14,o.tail?9:5,P.crit>0?'#ffe36a':'#fff',Math.atan2(e.y-o.src[1],e.x-o.src[0]));SFX.hit();}

@@ -85,6 +85,7 @@ function drawEnemy(e){
   ctx.fillStyle=e.phase===2||e.state==='charge'?'#ff3b30':'#111';ctx.fillRect(2,-34,3.4,2.6);
   const wa=e.state==='wind'&&e.atk==='spin'?e.t2*18:e.state==='charge'?1.2:-.6;limb(8,-20,14,-14,7,A||'#b8794e');ctx.save();ctx.translate(14,-14);weapon('axe',wa,1.45);ctx.restore();
   break;}}
+ if(e.burnT>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,90,20,${.22+.08*Math.sin(t*20)})`;ctx.beginPath();ctx.ellipse(0,-16,11,17,0,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';}
  ctx.restore();
  if(e.dead)return;
  if(e.stun>0){ctx.save();ctx.translate(e.x,e.y-(e.boss?64*S/1.9:46));for(let i=0;i<3;i++){const a=e.t*7+i*TAU/3;ctx.fillStyle='#ffe36a';ctx.beginPath();ctx.arc(Math.cos(a)*11,Math.sin(a)*4,2.6,0,TAU);ctx.fill();}ctx.restore();}
