@@ -12,6 +12,7 @@ function update(rdt){
 function step(dt){
  P.t+=dt;if(P.perfCd>0)P.perfCd-=dt;if(P.inv>0)P.inv-=dt;if(P.stun>0)P.stun-=dt;if(P.crit>0)P.crit-=dt;if(P.parryT>0)P.parryT-=dt;if(P.roarT>0)P.roarT-=dt;if(P.rage>0){P.rage-=dt;if(rnd()<.5)part(P.x+R(-10,10),P.y-R(0,30),R(-10,10),R(-70,-30),.5,R(3,5),'#ff5a2a',1);}
  if(P.tailT>0)P.tailT-=dt;if(P.tailCd>0)P.tailCd-=dt;if(P.comboWin>0)P.comboWin-=dt;if(P.dashCd>0)P.dashCd-=dt;
+ if(P.furia>=100&&!P.rdy){P.rdy=1;ftxt(P.x,P.y-60,'¡RUGIDO LISTO!','#ffd34a',15,1.4);SFX.pick();}else if(P.furia<100)P.rdy=0;
  style=Math.max(0,style-(3+style*.07)*dt);if(P.firing)P.fstreak=(P.fstreak||0)+dt;else P.fstreak=Math.max(0,(P.fstreak||0)-dt*2);
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;}}
  if(P.dead){P.vx*=.9;P.vy*=.9;}
