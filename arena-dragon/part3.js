@@ -81,7 +81,7 @@ function bossAI(e,dt,d,ap){
  if(e.state==='move'){const want=e.type==='boss2'?210:70;e.ang=ap;
    if(e.type==='boss2'){e.hover=Math.sin(e.t*2)*5;if(d<want-30)moveE(e,dt,e.x-(P.x-e.x)/d*100,e.y-(P.y-e.y)/d*100,e.spd*1.2);else if(d>want+40)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.6);}}
    else if(d>want)moveE(e,dt,P.x,P.y,e.spd*(e.phase===2?1.3:1));
-   if(e.cd<=0){const o=e.type==='boss4'?(e.phase===2?['stomp','rocks','quake','beam','charge']:['stomp','charge','rocks','beam']):e.type==='boss1'?(e.phase===2?['slam','charge','summon','cross','nova']:['slam','charge','summon']):e.type==='boss2'?(e.phase===2?['orbs','meteors','beam','blink','orbs']:['orbs','meteors','beam','blink']):(e.phase===2?['stomp','charge','spin','roarwave','charge']:['stomp','charge','spin']);
+   if(e.cd<=0){const o=e.type==='boss5'?(e.phase===2?['nova','meteors','quake','charge','roarwave','beam','summon']:['stomp','orbs','charge','beam','meteors']):e.type==='boss4'?(e.phase===2?['stomp','rocks','quake','beam','charge']:['stomp','charge','rocks','beam']):e.type==='boss1'?(e.phase===2?['slam','charge','summon','cross','nova']:['slam','charge','summon']):e.type==='boss2'?(e.phase===2?['orbs','meteors','beam','blink','orbs']:['orbs','meteors','beam','blink']):(e.phase===2?['stomp','charge','spin','roarwave','charge']:['stomp','charge','spin']);
      let a;do{a=o[(rnd()*o.length)|0];}while(a===e.atk&&o.length>1);e.atk=a;e.state='wind';e.attacks++;e.st=0;e.t2=0;e.ang=ap;beginBoss(e,ap);}}
  else if(e.state==='wind'){e.t2+=dt;runBoss(e,dt,ap,d);}
  else if(e.state==='charge'){e.st-=dt;e.x+=Math.cos(e.ang)*(e.type==='boss3'?560:500)*dt;e.y+=Math.sin(e.ang)*(e.type==='boss3'?560:500)*dt;if(rnd()<.8)part(e.x,e.y-2,R(-40,40),R(-30,10),.4,R(4,7),'#999',0);
@@ -127,8 +127,8 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-function planWave(w){const q=[];if(gmode==='boss'){q.push(['boss1','boss2','boss3','boss4'][(w/5-1)%4|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['bomber',6,2.2],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
- if(boss){const b=['boss1','boss2','boss3','boss4'][(w/5-1)%4|0];q.push(b);budget*=.45;}
+const BOSSL=['boss1','boss2','boss3','boss4','boss5'];function planWave(w){const q=[];if(gmode==='boss'){q.push(BOSSL[(w/5-1)%5|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['bomber',6,2.2],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
+ if(boss){const b=BOSSL[(w/5-1)%5|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
 function makeBarrels(){BR=[];if(wave<2)return;const n=Math.min(3,1+Math.floor(wave/3));for(let i=0;i<n;i++){let x,y,k=0;do{x=R(AX0+30,AX1-30);y=R(AY0+40,AY1-30);k++;}while((dist(x,y,P.x,P.y)<80||TR.some(t=>dist(t.x,t.y,x,y)<50))&&k<30);BR.push({x,y,bar:1,r:13});}}
@@ -163,6 +163,6 @@ const UPG=[
  {n:'ALIENTO AMPLIO',d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
  {n:'PIEL DE DRAGÓN',d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
  {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
-let won=false,winGems=0;function openCards(){if(wave===20&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
+let won=false,winGems=0;function openCards(){if(wave===25&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
 let bonusPick=false;
 function chooseCard(i){cards[i].f();SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
