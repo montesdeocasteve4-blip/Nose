@@ -14,12 +14,12 @@ function hurtPlayer(n,sx,sy,src){
  return true;}
 function endRun(){gemGain=Math.floor(score/220)+wave*3+stats.perfect+stats.parry;meta.gems+=gemGain;meta.runs++;meta.bestW=Math.max(meta.bestW,wave);saveMeta();}
 function ringBlast(){if(!U.ringF)return;ring(P.x,P.y-8,110,'#ff7a2a',.5,8);burst(P.x,P.y-10,20,'#ff7a2a',240,.5,4);for(const e of E){if(e.dead||e.spawn>0)continue;if(dist(P.x,P.y,e.x,e.y)<115){dmgEnemy(e,40*U.fire,{noKb:1,fire:1});if(!e.fireRes)e.burnT=3*U.burn;}}}
-function perfect(){ringBlast();addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
+function perfect(){zoomK=Math.max(zoomK,.05);ringBlast();addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
  ring(P.x,P.y-10,70,'#7fe3ff',.5,5);ftxt(P.x,P.y-52,'¡ESQUIVA PERFECTA!','#7fe3ff',14,1.2);SFX.parry();burst(P.x,P.y-10,16,'#9ff',200,.5,3);}
 let slowT=0;
-function parry(e){ringBlast();addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
+function parry(e){zoomK=Math.max(zoomK,.035);ringBlast();addStyle(18);P.parryT=0;P.furia=Math.min(100,P.furia+20*U.furia);P.hp=Math.min(P.max,P.hp+3);stats.parry++;
  e.stun=e.boss?.9:1.6;e.state='move';e.st=0;e.kx=Math.cos(e.angP||0)*-160;e.ky=Math.sin(e.angP||0)*-160;e.cd=.8;
- hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();P.crit=Math.max(P.crit,2.5);
+ hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();vib(18);P.crit=Math.max(P.crit,2.5);
  if(U.reflect)dmgEnemy(e,28*U.tail,{noKb:1});}
 function boom(b){if(b.dead)return;b.dead=true;ring(b.x,b.y-10,80,'#ff9a2a',.45,8);ring(b.x,b.y-10,50,'#fff',.3,5);burst(b.x,b.y-12,26,'#ff7a2a',260,.6,5,60);burst(b.x,b.y-12,10,'#ffd34a',320,.4,4);shk(14);hitstop(.07);SFX.boom();
  for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(b.x,b.y,e.x,e.y);if(d<82){const a=Math.atan2(e.y-b.y,e.x-b.x);dmgEnemy(e,(e.boss?40:62)*U.fire,{kx:Math.cos(a)*420,ky:Math.sin(a)*420,noKb:e.boss?1:0});if(!e.boss)e.stun=Math.max(e.stun,.9);if(!e.fireRes)e.burnT=Math.max(e.burnT,2.5);}}
@@ -43,7 +43,7 @@ function doTail(){if(P.tailCd>0||P.over>0&&false)return;
 function chainZap(from){let n=0;for(const e of E){if(e===from||e.dead||n>=2+U.chain)continue;if(dist(from.x,from.y,e.x,e.y)<140){BM.push({k:'zap',x1:from.x,y1:from.y-14,x2:e.x,y2:e.y-14,t:0,life:.25});dmgEnemy(e,18*U.chain*U.tail,{noKb:1});n++;}}}
 function doDash(){if(P.dashCd>0||P.dead)return;const[mx,my]=moveVec();let a;if(mx||my)a=Math.atan2(my,mx);else{const t=nearestTarget();a=t?Math.atan2(P.y-t.y,P.x-t.x):(P.face>0?0:Math.PI);}
  P.dd=[Math.cos(a),Math.sin(a)];P.dashT=.2;P.dashCd=1.15*U.dashCd;P.inv=Math.max(P.inv,.05);P.dashHit=[];if(Math.abs(P.dd[0])>.2)P.face=P.dd[0]>0?1:-1;SFX.dash();burst(P.x,P.y,8,'#bde',100,.3,3);}
-function doRoar(){if(P.furia<100||P.dead)return;P.furia=0;P.roarT=.9;P.rage=7;hitstop(.2);shk(22);flashWhite=.6;SFX.roar();ring(P.x,P.y-10,230,'#ffd34a',.7,10);ring(P.x,P.y-10,150,'#ff7a2a',.5,8);stats.roars++;
+function doRoar(){if(P.furia<100||P.dead)return;P.furia=0;P.roarT=.9;P.rage=7;hitstop(.2);shk(22);flashWhite=.6;SFX.roar();vib([60,40,90]);ring(P.x,P.y-10,230,'#ffd34a',.7,10);ring(P.x,P.y-10,150,'#ff7a2a',.5,8);stats.roars++;
  for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(P.x,P.y,e.x,e.y);if(d<260){const a=Math.atan2(e.y-P.y,e.x-P.x);dmgEnemy(e,(e.boss?70:120)*U.fire,{kx:Math.cos(a)*520,ky:Math.sin(a)*520,roar:1,burn:1});e.stun=Math.max(e.stun,e.boss?1.2:2.2);}}
  for(const p of PR)if(!p.fr&&dist(P.x,P.y,p.x,p.y)<260){p.life=0;burst(p.x,p.y,5,'#fa6',100,.3,2);}
  for(let i=0;i<40;i++){const a=rnd()*TAU;part(P.x,P.y-10,Math.cos(a)*R(150,420),Math.sin(a)*R(150,420),R(.4,.9),R(3,7),rnd()<.5?'#ff9a2a':'#ffd34a');}}

@@ -19,6 +19,7 @@ function render(){
  {const bs=E.find(e=>e.boss&&e.phase===2&&!e.dead);if(bs){ctx.globalAlpha=.08+.05*Math.sin(time*5);ctx.fillStyle='#c00';ctx.fillRect(0,0,W,FLOORB);ctx.globalAlpha=1;}}
  if(flashRed>0){ctx.globalAlpha=flashRed*.6;ctx.fillStyle='#d01010';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
  if(flashWhite>0){ctx.globalAlpha=Math.min(1,flashWhite);ctx.fillStyle='#fff3c0';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
+ if(P.dashT>0||P.roarT>.4){ctx.strokeStyle=P.roarT>0?'rgba(255,220,120,.35)':'rgba(200,255,255,.28)';ctx.lineWidth=2;for(let i=0;i<16;i++){const a=i/16*TAU+time*.3,r0=120+((time*900+i*53)%120),r1=r0+50+R(0,40);ctx.beginPath();ctx.moveTo(P.x+Math.cos(a)*r0,P.y-12+Math.sin(a)*r0);ctx.lineTo(P.x+Math.cos(a)*r1,P.y-12+Math.sin(a)*r1);ctx.stroke();}}
  if(slowT>0){ctx.strokeStyle='rgba(120,230,255,.35)';ctx.lineWidth=14;ctx.strokeRect(0,0,W,FLOORB);}
  drawHUD();
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
