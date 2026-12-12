@@ -44,7 +44,7 @@ function doTail(){if(P.tailCd>0||P.over>0&&false)return;
 function chainZap(from){let n=0;for(const e of E){if(e===from||e.dead||n>=2+U.chain)continue;if(dist(from.x,from.y,e.x,e.y)<140){BM.push({k:'zap',x1:from.x,y1:from.y-14,x2:e.x,y2:e.y-14,t:0,life:.25});dmgEnemy(e,18*U.chain*U.tail,{noKb:1});n++;}}}
 function doDash(){if(P.dashCd>0||P.dead)return;const[mx,my]=moveVec();let a;if(mx||my)a=Math.atan2(my,mx);else{const t=nearestTarget();a=t?Math.atan2(P.y-t.y,P.x-t.x):(P.face>0?0:Math.PI);}
  P.dd=[Math.cos(a),Math.sin(a)];P.dashT=.2;P.dashCd=1.15*U.dashCd;P.inv=Math.max(P.inv,.05);P.dashHit=[];if(Math.abs(P.dd[0])>.2)P.face=P.dd[0]>0?1:-1;SFX.dash();burst(P.x,P.y,8,'#bde',100,.3,3);}
-function doRoar(){if(P.furia<100||P.dead)return;P.furia=0;P.roarT=.9;P.rage=7;hitstop(.2);shk(22);flashWhite=.6;SFX.roar();vib([60,40,90]);ring(P.x,P.y-10,230,'#ffd34a',.7,10);ring(P.x,P.y-10,150,'#ff7a2a',.5,8);stats.roars++;
+function doRoar(){if(P.furia<100||P.dead)return;P.furia=0;P.roarT=.9;P.rage=7+3*(U.rageT||0);P.rageMax=P.rage;hitstop(.2);shk(22);flashWhite=.6;SFX.roar();vib([60,40,90]);ring(P.x,P.y-10,230,'#ffd34a',.7,10);ring(P.x,P.y-10,150,'#ff7a2a',.5,8);stats.roars++;
  for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(P.x,P.y,e.x,e.y);if(d<260){const a=Math.atan2(e.y-P.y,e.x-P.x);dmgEnemy(e,(e.boss?70:120)*U.fire,{kx:Math.cos(a)*520,ky:Math.sin(a)*520,roar:1,burn:1});e.stun=Math.max(e.stun,e.boss?1.2:2.2);}}
  for(const p of PR)if(!p.fr&&dist(P.x,P.y,p.x,p.y)<260){p.life=0;burst(p.x,p.y,5,'#fa6',100,.3,2);}
  for(let i=0;i<40;i++){const a=rnd()*TAU;part(P.x,P.y-10,Math.cos(a)*R(150,420),Math.sin(a)*R(150,420),R(.4,.9),R(3,7),rnd()<.5?'#ff9a2a':'#ffd34a');}}
@@ -68,6 +68,7 @@ const DEF={
  assassin:{hp:44,spd:80,r:11,reach:42,arc:1.7,wind:.5,rec:.85,dmg:15,cost:2.6,sc:280},
  lancer:{hp:58,spd:62,r:12,reach:116,arc:.5,wind:.8,rec:.95,dmg:13,cost:2,sc:200},
  knight:{hp:175,spd:66,r:14,reach:50,arc:2.0,wind:.5,rec:1.0,dmg:15,cost:3.6,sc:420},
+ ogre:{hp:170,spd:46,r:18,reach:60,wind:1.0,rec:1.6,dmg:26,cost:3.8,sc:380,name:'Ogro'},
  bomber:{hp:30,spd:112,r:11,reach:20,wind:.9,rec:1,dmg:24,cost:2.2,sc:160,name:'Bombardero'},
  berserk:{hp:78,spd:86,r:14,reach:30,wind:.75,rec:1.1,dmg:20,cost:2.8,sc:260},
  boss1:{hp:760,spd:46,r:25,reach:60,dmg:22,sc:2500,boss:1,name:'REY PALADÍN'},
@@ -78,7 +79,7 @@ const DEF={
 function mkEnemy(type,x,y,lv){const d=DEF[type],sc=d.boss?1+.05*(wave-1):1+.09*(wave-1);const mh=mut==='BLINDADOS'?1.35:1,ms=mut==='RÁPIDOS'?1.22:1;const e={type,d,x,y,hp:d.hp*sc*mh,max:d.hp*sc*mh,r:d.r,spd:d.spd*ms*(1+.012*(wave-1)),cmb:0,state:'move',st:0,cd:R(.4,1.4),face:-1,stun:0,kx:0,ky:0,flash:0,burnT:0,burnTick:0,t:rnd()*9,dead:false,cw:rnd()<.5?1:-1,boss:!!d.boss,fireRes:type==='boss4',dm:1+.04*(wave-1)+.06*Math.max(0,wave-10),ang:0,angP:0,guarding:!!d.guard,spawn:d.boss?1.7:.7,vuln:0,numAcc:0,numT:0,atk:'',phase:1,hover:0,attacks:0};return e;}
 function spawnEnemy(type,x,y){if(x===undefined){const s=(rnd()*3)|0;if(s===0){x=AX0+14;y=R(AY0+10,AY1-30);}else if(s===1){x=AX1-14;y=R(AY0+10,AY1-30);}else{x=R(AX0+40,AX1-40);y=AY0+16;}}
  const e=mkEnemy(type,x,y);if(wave>=4&&!e.boss&&rnd()<Math.min(.34,.08+wave*.018)){const a=['rap','tank','boom'][(rnd()*3)|0];e.aff=a;if(a==='rap'){e.spd*=1.35;e.hp*=.9;e.max*=.9;}else if(a==='tank'){e.hp*=1.8;e.max*=1.8;e.d=Object.assign({},e.d,{sc:e.d.sc*2});}}E.push(e);ring(x,y-8,28,'#c58bff',.7,4);return e;}
-function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;
+function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;if(e.boss&&U.bossD)n*=1+.25*U.bossD;
  if(e.guarding&&e.type==='shield'&&o.src&&!o.roar){const a=Math.atan2(o.src[1]-e.y,o.src[0]-e.x);if(Math.abs(angDiff(e.ang||0,a))<1.35){
    if(o.gb){e.guarding=false;e.stun=1.7;e.guardBreak=3.5;n*=1.8;ring(e.x,e.y-14,48,'#ffd34a',.4,5);ftxt(e.x,e.y-52,'¡GUARDIA ROTA!','#ffd34a',13,1);hitstop(.1);shk(8);SFX.big();}
    else{n*=o.fire?.08:.3;if(!o.fire&&(e.numT-=1)<0){e.numT=.15;burst(e.x+Math.cos(a)*14,e.y-14+Math.sin(a)*14,4,'#fff',120,.2,2);SFX.parry();}o.noKb=1;}}}

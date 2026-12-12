@@ -41,6 +41,11 @@ function updEnemy(e,dt){
   else if(e.state==='wind'){e.st-=dt;e.face=dx>=0?1:-1;if(e.tgt&&e.tgt.dead)e.tgt=null;if(e.st<=0){const t=e.tgt;if(t){t.hp=Math.min(t.max,t.hp+t.max*.25);BM.push({k:'zap',x1:e.x,y1:e.y-24,x2:t.x,y2:t.y-16,t:0,life:.35,col:'#7fff9f'});ftxt(t.x,t.y-48,'+'+Math.round(t.max*.25),'#6dff8a',12,.9);burst(t.x,t.y-14,10,'#6dff8a',100,.5,3);}e.state='rec';e.st=e.d.rec;e.cd=R(2.2,3.2);}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
+ case'ogre':{
+  if(e.state==='move'){moveE(e,dt,P.x,P.y,e.spd);if(d<100&&e.cd<=0&&e.spawn<=0){e.state='wind';e.st=e.d.wind*windF()+.3;e.face=dx>=0?1:-1;addZone(e.x,e.y,92,e.st,e.d.dmg*e.dm,e,{big:1});}}
+  else if(e.state==='wind'){e.st-=dt;if(e.st<=0){e.state='rec';e.st=e.d.rec;e.vuln=e.st;e.cd=R(1.4,2.4);shk(10);}}
+  else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
+  break;}
  case'bomber':{
   if(e.state==='move'){moveE(e,dt,P.x+Math.sin(e.t*3)*40,P.y+Math.cos(e.t*3)*30,e.spd);if(d<64&&e.spawn<=0){e.state='wind';e.st=e.d.wind*windF();SFX.warn();}}
   else if(e.state==='wind'){e.st-=dt;if(e.st<=0){const hit=dist(e.x,e.y,P.x,P.y)<74&&!P.dead;ring(e.x,e.y-10,76,'#ff9a2a',.4,8);ring(e.x,e.y-10,46,'#fff',.25,5);burst(e.x,e.y-12,22,'#ff7a2a',240,.5,5,60);shk(12);SFX.boom();
@@ -128,7 +133,7 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-const BOSSL=['boss1','boss2','boss3','boss4','boss5'];function planWave(w){const q=[];if(gmode==='boss'){q.push(BOSSL[(w/5-1)%5|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['bomber',6,2.2],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
+const BOSSL=['boss1','boss2','boss3','boss4','boss5'];function planWave(w){const q=[];if(gmode==='boss'){q.push(BOSSL[(w/5-1)%5|0]);return q;}const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['bomber',6,2.2],['ogre',9,3.8],['mage',5,2.4],['knight',8,3.6],['lancer',6,2],['healer',7,2.2],['assassin',10,2.6]];
  if(boss){const b=BOSSL[(w/5-1)%5|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
@@ -153,6 +158,8 @@ const UPG=[
  {n:'BRASAS ETERNAS',d:'Quemadura +60% daño',i:'☀',f:()=>U.burn*=1.6},
  {n:'SED DE SANGRE',max:3,d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
  {n:'FURIA INTERNA',max:3,d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
+ {n:'CAZADOR DE JEFES',max:3,d:'+25% daño contra jefes',i:'👑',f:()=>U.bossD=(U.bossD||0)+1},
+ {n:'RUGIDO ETERNO',max:3,d:'La furia dura 3s más',i:'📣',f:()=>U.rageT=(U.rageT||0)+1},
  {n:'ESCUDO DE BRASAS',max:3,d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
  {n:'SED DE MUERTE',max:3,d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
  {n:'ESCAMAS DE ACERO',max:3,d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
