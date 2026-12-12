@@ -79,6 +79,11 @@ function drawEnemy(e){
   ctx.fillStyle=A||'#e8d8b8';ctx.beginPath();ctx.moveTo(-5,-23);ctx.lineTo(0,-19);ctx.lineTo(5,-23);ctx.lineTo(0,-14);ctx.closePath();ctx.fill();
   limb(8,-12,11,-18,3.5,A||'#e0c29a');ctx.save();ctx.translate(11,-18);box(-1.3,-22,2.6,34,'#6b3b1c',1);const gl=wind?1:.5;ctx.fillStyle=`rgba(190,120,255,${.5+.4*Math.sin(t*10)*gl})`;ctx.beginPath();ctx.arc(0,-24,6+gl*2,0,TAU);ctx.fill();ctx.fillStyle='#e8d0ff';ctx.beginPath();ctx.arc(0,-24,3.2,0,TAU);ctx.fill();ctx.restore();
   break;}
+ case'chest':{
+  const sh=e.flash>0?Math.sin(t*60)*1.5:0;ctx.translate(sh,0);box(-14,-18,28,18,A||'#8a5a2a',1);ctx.fillStyle=A||'#a8703a';ctx.beginPath();ctx.moveTo(-14,-18);ctx.quadraticCurveTo(0,-30,14,-18);ctx.closePath();ctx.fill();outline(2);ctx.stroke();
+  ctx.fillStyle=A||'#d9b33c';ctx.fillRect(-15,-19,30,3);ctx.fillRect(-2,-22,4,12);ctx.fillStyle='#140d0c';ctx.fillRect(-1,-15,2,3);
+  if(Math.sin(t*3)>.7){ctx.fillStyle='rgba(255,240,160,.9)';ctx.fillRect(8,-26,2,6);ctx.fillRect(6,-24,6,2);}
+  break;}
  case'thief':{
   limb(-3,-6,-4+Math.sin(t*18)*4*moving,0,4,A||'#3a2a22');limb(3,-6,4-Math.sin(t*18)*4*moving,0,4,A||'#3a2a22');ctx.translate(0,-bob);
   blob(-9,-16,8,9,A||'#b08a50');ctx.fillStyle='#ffd34a';ctx.fillRect(-11,-26,4,3);

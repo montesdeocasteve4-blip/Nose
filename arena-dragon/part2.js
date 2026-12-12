@@ -25,7 +25,7 @@ function parry(e){streak();zoomK=Math.max(zoomK,.035);ringBlast();addStyle(18);P
  e.stun=e.boss?.9:1.6;e.state='move';e.st=0;e.kx=Math.cos(e.angP||0)*-160;e.ky=Math.sin(e.angP||0)*-160;e.cd=.8;
  hitstop(.14);shk(9);sparks((P.x+e.x)/2,(P.y+e.y)/2-14,22,'#fff3b0',R(0,TAU),3.2,420);ring(e.x,e.y-12,60,'#fff',.35,6);burst((P.x+e.x)/2,(P.y+e.y)/2-14,18,'#ffe9a0',230,.4,3);ftxt(e.x,e.y-48,'¡PARADA!','#ffe36a',15,1.1);SFX.parry();vib(18);P.crit=Math.max(P.crit,2.5);
  if(U.reflect){dmgEnemy(e,(e.boss?60:90)*U.tail,{noKb:1});e.stun=Math.max(e.stun,e.boss?1:2);}}
-function boom(b){if(b.dead)return;b.dead=true;ring(b.x,b.y-10,80,'#ff9a2a',.45,8);ring(b.x,b.y-10,50,'#fff',.3,5);burst(b.x,b.y-12,26,'#ff7a2a',260,.6,5,60);burst(b.x,b.y-12,10,'#ffd34a',320,.4,4);shk(14);hitstop(.07);SFX.boom();
+function boom(b){if(b.dead)return;b.dead=true;for(let i=0;i<2;i++)PK.push({x:b.x+R(-10,10),y:b.y,t:0,k:'coin',v:1,vy:-R(80,120)});ring(b.x,b.y-10,80,'#ff9a2a',.45,8);ring(b.x,b.y-10,50,'#fff',.3,5);burst(b.x,b.y-12,26,'#ff7a2a',260,.6,5,60);burst(b.x,b.y-12,10,'#ffd34a',320,.4,4);shk(14);hitstop(.07);SFX.boom();
  for(const e of E){if(e.dead||e.spawn>0)continue;const d=dist(b.x,b.y,e.x,e.y);if(d<82){const a=Math.atan2(e.y-b.y,e.x-b.x);dmgEnemy(e,(e.boss?40:62)*U.fire,{kx:Math.cos(a)*420,ky:Math.sin(a)*420,noKb:e.boss?1:0});if(!e.boss)e.stun=Math.max(e.stun,.9);if(!e.fireRes)e.burnT=Math.max(e.burnT,2.5);}}
  if(dist(b.x,b.y,P.x,P.y)<64&&!P.dead)hurtPlayer(12,b.x,b.y);
  for(const o of BR)if(!o.dead&&dist(o.x,o.y,b.x,b.y)<90)o.fuse=.18;ftxt(b.x,b.y-30,'¡BOOM!','#ffb347',14,.8);}
@@ -71,6 +71,7 @@ const DEF={
  assassin:{hp:44,spd:80,r:11,reach:42,arc:1.7,wind:.5,rec:.85,dmg:15,cost:2.6,sc:280},
  lancer:{hp:58,spd:62,r:12,reach:116,arc:.5,wind:.8,rec:.95,dmg:13,cost:2,sc:200},
  knight:{hp:175,spd:66,r:14,reach:50,arc:2.0,wind:.5,rec:1.0,dmg:15,cost:3.6,sc:420},
+ chest:{hp:70,spd:0,r:14,reach:0,wind:1,rec:1,dmg:0,cost:0,sc:200,name:'Cofre'},
  thief:{hp:40,spd:150,r:11,reach:0,wind:1,rec:1,dmg:0,cost:0,sc:500,name:'Saqueador'},
  ogre:{hp:170,spd:46,r:18,reach:60,wind:1.0,rec:1.6,dmg:26,cost:3.8,sc:380,name:'Ogro'},
  bomber:{hp:30,spd:112,r:11,reach:20,wind:.9,rec:1,dmg:24,cost:2.2,sc:160,name:'Bombardero'},
@@ -82,7 +83,7 @@ const DEF={
  boss3:{hp:980,spd:60,r:28,dmg:26,sc:4000,boss:1,name:'TITÁN BERSERKER'}};
 function mkEnemy(type,x,y,lv){const d=DEF[type],sc=d.boss?1+.05*(wave-1):1+.09*(wave-1);const mh=mut==='BLINDADOS'?1.35:1,ms=mut==='RÁPIDOS'?1.22:1;const e={type,d,x,y,hp:d.hp*sc*mh,max:d.hp*sc*mh,r:d.r,spd:d.spd*ms*(1+.012*(wave-1)),cmb:0,state:'move',st:0,cd:R(.4,1.4),face:-1,stun:0,kx:0,ky:0,flash:0,burnT:0,burnTick:0,t:rnd()*9,dead:false,cw:rnd()<.5?1:-1,boss:!!d.boss,fireRes:type==='boss4',dm:1+.04*(wave-1)+.06*Math.max(0,wave-10),ang:0,angP:0,guarding:!!d.guard,spawn:d.boss?1.7:.7,vuln:0,numAcc:0,numT:0,atk:'',phase:1,hover:0,attacks:0};return e;}
 function spawnEnemy(type,x,y){if(x===undefined){const s=(rnd()*3)|0;if(s===0){x=AX0+14;y=R(AY0+10,AY1-30);}else if(s===1){x=AX1-14;y=R(AY0+10,AY1-30);}else{x=R(AX0+40,AX1-40);y=AY0+16;}}
- const e=mkEnemy(type,x,y);if(wave>=4&&!e.boss&&rnd()<Math.min(.34,.08+wave*.018)){const a=['rap','tank','boom','ice'][(rnd()*(wave>=7?4:3))|0];e.aff=a;if(a==='rap'){e.spd*=1.35;e.hp*=.9;e.max*=.9;}else if(a==='tank'){e.hp*=1.8;e.max*=1.8;e.d=Object.assign({},e.d,{sc:e.d.sc*2});}}E.push(e);ring(x,y-8,28,'#c58bff',.7,4);return e;}
+ const e=mkEnemy(type,x,y);if(wave>=4&&!e.boss&&type!=='chest'&&type!=='thief'&&rnd()<Math.min(.34,.08+wave*.018)){const a=['rap','tank','boom','ice'][(rnd()*(wave>=7?4:3))|0];e.aff=a;if(a==='rap'){e.spd*=1.35;e.hp*=.9;e.max*=.9;}else if(a==='tank'){e.hp*=1.8;e.max*=1.8;e.d=Object.assign({},e.d,{sc:e.d.sc*2});}}E.push(e);ring(x,y-8,28,'#c58bff',.7,4);return e;}
 function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;if(e.boss&&U.bossD)n*=1+.25*U.bossD;
  if(e.guarding&&e.type==='shield'&&o.src&&!o.roar){const a=Math.atan2(o.src[1]-e.y,o.src[0]-e.x);if(Math.abs(angDiff(e.ang||0,a))<1.35){
    if(o.gb){e.guarding=false;e.stun=1.7;e.guardBreak=3.5;n*=1.8;ring(e.x,e.y-14,48,'#ffd34a',.4,5);ftxt(e.x,e.y-52,'¡GUARDIA ROTA!','#ffd34a',13,1);hitstop(.1);shk(8);SFX.big();}

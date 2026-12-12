@@ -1,7 +1,7 @@
 // ---------- economía en partida: oro, reroll y mercader ----------
 let gold=0,rerollC=10,shopDone=false,SHOP=[];
-function addGold(n,x,y){gold+=n;ftxt(x,y-40,'+'+n+' oro','#ffd34a',11,.8);}
-function dropCoins(e){if(e.type==='thief'){for(let i=0;i<8;i++)PK.push({x:e.x+R(-20,20),y:e.y+R(-8,8),t:0,k:'coin',v:5,vy:-R(100,160)});banner('¡ATRAPADO!','saqueador · +40 oro',1.2);return;}const v=e.boss?40:Math.max(1,Math.round((e.d.cost||1)*(e.aff?2:1)));const n=e.boss?6:Math.min(3,1+(v>2?1:0));for(let i=0;i<n;i++)PK.push({x:e.x+R(-14,14),y:e.y+R(-6,6),t:0,k:'coin',v:Math.max(1,Math.round(v/n)),vy:-R(80,130)});}
+function addGold(n,x,y){gold+=n;stats.goldT=(stats.goldT||0)+n;ftxt(x,y-40,'+'+n+' oro','#ffd34a',11,.8);}
+function dropCoins(e){if(e.type==='chest'){for(let i=0;i<6;i++)PK.push({x:e.x+R(-16,16),y:e.y+R(-8,8),t:0,k:'coin',v:4,vy:-R(100,160)});PK.push({x:e.x,y:e.y,t:0,k:rnd()<.5?'heart':'gem',vy:-140});[880,1100,1320,1760].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.07),i*70));ftxt(e.x,e.y-40,'¡COFRE!','#ffd34a',14,1.1);return;}if(e.type==='thief'){for(let i=0;i<8;i++)PK.push({x:e.x+R(-20,20),y:e.y+R(-8,8),t:0,k:'coin',v:5,vy:-R(100,160)});banner('¡ATRAPADO!','saqueador · +40 oro',1.2);return;}const v=e.boss?40:Math.max(1,Math.round((e.d.cost||1)*(e.aff?2:1)));const n=e.boss?6:Math.min(3,1+(v>2?1:0));for(let i=0;i<n;i++)PK.push({x:e.x+R(-14,14),y:e.y+R(-6,6),t:0,k:'coin',v:Math.max(1,Math.round(v/n)),vy:-R(80,130)});}
 function rerollCards(){if(gold<rerollC)return;gold-=rerollC;rerollC+=5;SFX.pick();const keep=bonusPick;openCards();bonusPick=keep;}
 const SHOP_ITEMS=[
  {n:'POCIÓN MAYOR',d:'Cura 60% de vida',i:'heart',c:20,f:()=>{P.hp=Math.min(P.max,P.hp+P.max*.6);}},
