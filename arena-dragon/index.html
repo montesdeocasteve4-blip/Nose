@@ -50,7 +50,7 @@ function moveVec(){let x=stick.dx,y=stick.dy;if(keys.a||keys.arrowleft)x-=1;if(k
 // ---------- world state ----------
 let scene='menu',paused=false,time=0,tScale=1,freeze=0,shake=0,flashRed=0,flashWhite=0,bannerT=0,bannerTxt='',bannerSub='';
 let gmode='wave',BR=[],style=0,FR=[],mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[],wave=1,queue=[],score=0,best=+(localStorage.getItem('dd_arena_best')||0),combo=0,comboT=0,bestCombo=0,kills=0,waveClearT=0,cards=[],U,intro=0,stats;
-const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,spread:0,dashFire:0,quake:0,ringF:0,wide:0,regen:0,boom:0,chain:0,reflect:0,crit:0,pierce:0,shield:0,thirst:0});
+const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,spread:0,dashFire:0,quake:0,ringF:0,wide:0,regen:0,boom:0,chain:0,reflect:0,crit:0,pierce:0,shield:0,thirst:0,tk:{}});
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
 const META_K=[['hp','CORAZÓN','+10 vida máx',i=>`${100+10*i} → ${110+10*i}`],['fire','LLAMA','+6% daño de fuego',0],['tail','COLA','+6% daño de cola',0],['spd','ALAS','+2% velocidad',0],['cool','FRÍO','+5% enfriamiento',0],['start','BRASAS','empiezas con +15 furia',0]];
@@ -316,30 +316,30 @@ function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.sp
  if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){if(stats.hw===0&&wave>1){const b=150*wave;score+=b;ftxt(P.x,P.y-60,'¡SIN DAÑO! +'+b,'#9fe8a8',16,1.6);}openCards();}}}
 const UPG=[
  {n:'LLAMA VIVA',d:'+30% daño de fuego',i:'🔥',f:()=>U.fire*=1.3},
- {n:'ENFRIAMIENTO',d:'El fuego se calienta 30% menos',i:'❄',f:()=>U.cool*=1.3},
+ {n:'ENFRIAMIENTO',max:4,d:'El fuego se calienta 30% menos',i:'❄',f:()=>U.cool*=1.3},
  {n:'COLA DE ACERO',d:'+30% daño de cola',i:'⚔',f:()=>U.tail*=1.3},
  {n:'CORAZÓN DE DRAGÓN',d:'+30 vida máx y cura 40%',i:'♥',f:()=>{U.hp+=30;P.max+=30;P.hp=Math.min(P.max,P.hp+P.max*.4);}},
- {n:'ALAS VELOCES',d:'+12% velocidad',i:'➤',f:()=>U.spd*=1.12},
- {n:'DASH RÁPIDO',d:'Dash recarga 25% más rápido',i:'»',f:()=>U.dashCd*=.75},
+ {n:'ALAS VELOCES',max:4,d:'+12% velocidad',i:'➤',f:()=>U.spd*=1.12},
+ {n:'DASH RÁPIDO',max:3,d:'Dash recarga 25% más rápido',i:'»',f:()=>U.dashCd*=.75},
  {n:'BRASAS ETERNAS',d:'Quemadura +60% daño',i:'☀',f:()=>U.burn*=1.6},
- {n:'SED DE SANGRE',d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
- {n:'FURIA INTERNA',d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
- {n:'ESCUDO DE BRASAS',d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
- {n:'SED DE SANGRE',d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
- {n:'ESCAMAS DE ACERO',d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
- {n:'ALIENTO EXPLOSIVO',d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
- {n:'COLA ELÉCTRICA',d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
- {n:'PARADA MORTAL',d:'Parar también hiere al enemigo',i:'✦',f:()=>U.reflect=1},
- {n:'CONTAGIO',d:'Los enemigos en llamas queman a sus vecinos',i:'🔥',f:()=>U.spread=1},
- {n:'DASH ARDIENTE',d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
- {n:'GOLPE SÍSMICO',d:'El 3er golpe de cola crea una onda de choque',i:'🌋',f:()=>U.quake=1},
- {n:'ANILLO DE LLAMAS',d:'Parar o esquivar quema todo a tu alrededor',i:'⭕',f:()=>U.ringF=1},
- {n:'ALIENTO AMPLIO',d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
- {n:'PIEL DE DRAGÓN',d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
- {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
-let won=false,winGems=0;function openCards(){if(wave===25&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
+ {n:'SED DE SANGRE',max:3,d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
+ {n:'FURIA INTERNA',max:3,d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
+ {n:'ESCUDO DE BRASAS',max:3,d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
+ {n:'SED DE MUERTE',max:3,d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
+ {n:'ESCAMAS DE ACERO',max:3,d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
+ {n:'ALIENTO EXPLOSIVO',max:1,d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
+ {n:'COLA ELÉCTRICA',max:3,d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
+ {n:'PARADA MORTAL',max:1,d:'Parar también hiere al enemigo',i:'✦',f:()=>U.reflect=1},
+ {n:'CONTAGIO',max:1,d:'Los enemigos en llamas queman a sus vecinos',i:'🔥',f:()=>U.spread=1},
+ {n:'DASH ARDIENTE',max:1,d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
+ {n:'GOLPE SÍSMICO',max:1,d:'El 3er golpe de cola crea una onda de choque',i:'🌋',f:()=>U.quake=1},
+ {n:'ANILLO DE LLAMAS',max:1,d:'Parar o esquivar quema todo a tu alrededor',i:'⭕',f:()=>U.ringF=1},
+ {n:'ALIENTO AMPLIO',max:1,d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
+ {n:'PIEL DE DRAGÓN',max:3,d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
+ {n:'OJO CRÍTICO',max:3,d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
+let won=false,winGems=0;function openCards(){if(wave===25&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.filter(c=>!c.max||((U.tk||{})[c.n]||0)<c.max);cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
 let bonusPick=false;
-function chooseCard(i){cards[i].f();SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
+function chooseCard(i){const c0=cards[i];c0.f();U.tk=U.tk||{};U.tk[c0.n]=(U.tk[c0.n]||0)+1;SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
 let hbT=0;
 // ---------- main update ----------
 function startGame(){won=false;bonusPick=false;setTheme(0);U=newU();P=newPlayer();P.furia=15*meta.start;E=[];CP=[];FR=[];BR=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=gmode==='boss'?5:1;style=0;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();hint('mov','Joystick mueve · mantén FUEGO · toca COLA');}
@@ -746,5 +746,5 @@ let last=performance.now(),fpsA=60;
 let tU=0,tR=0,qT=0;function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);qT+=rdt;if(qT>2.5&&scene==='play'){qT=0;if(fpsA<44&&dpr>1){dprMax=Math.max(1,dpr-.35);resize();fpsA=60;}}time+=scene==='play'?0:rdt;const t0=performance.now();update(rdt);musicTick();const t1=performance.now();render();const t2=performance.now();tU=lerp(tU,t1-t0,.05);tR=lerp(tR,t2-t1,.05);requestAnimationFrame(frame);}
 if(!P){U=newU();P=newPlayer();stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};}
 requestAnimationFrame(frame);
-window.__dbg={killAll(){for(const e of E.slice())if(!e.dead){e.spawn=0;e.hp=0;killEnemy(e,{kx:0,ky:0});}},get tS(){return[tScale,slowT,typeof hs!=="undefined"?hs:0]},get P(){return P},get U(){return U},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
+window.__dbg={killAll(){for(const e of E.slice())if(!e.dead){e.spawn=0;e.hp=0;killEnemy(e,{kx:0,ky:0});}},get tS(){return[tScale,slowT,typeof hs!=="undefined"?hs:0]},get P(){return P},get U(){return U},get cards(){return cards},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
 </script></body></html>

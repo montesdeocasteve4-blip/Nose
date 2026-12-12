@@ -145,27 +145,27 @@ function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.sp
  if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){if(stats.hw===0&&wave>1){const b=150*wave;score+=b;ftxt(P.x,P.y-60,'¡SIN DAÑO! +'+b,'#9fe8a8',16,1.6);}openCards();}}}
 const UPG=[
  {n:'LLAMA VIVA',d:'+30% daño de fuego',i:'🔥',f:()=>U.fire*=1.3},
- {n:'ENFRIAMIENTO',d:'El fuego se calienta 30% menos',i:'❄',f:()=>U.cool*=1.3},
+ {n:'ENFRIAMIENTO',max:4,d:'El fuego se calienta 30% menos',i:'❄',f:()=>U.cool*=1.3},
  {n:'COLA DE ACERO',d:'+30% daño de cola',i:'⚔',f:()=>U.tail*=1.3},
  {n:'CORAZÓN DE DRAGÓN',d:'+30 vida máx y cura 40%',i:'♥',f:()=>{U.hp+=30;P.max+=30;P.hp=Math.min(P.max,P.hp+P.max*.4);}},
- {n:'ALAS VELOCES',d:'+12% velocidad',i:'➤',f:()=>U.spd*=1.12},
- {n:'DASH RÁPIDO',d:'Dash recarga 25% más rápido',i:'»',f:()=>U.dashCd*=.75},
+ {n:'ALAS VELOCES',max:4,d:'+12% velocidad',i:'➤',f:()=>U.spd*=1.12},
+ {n:'DASH RÁPIDO',max:3,d:'Dash recarga 25% más rápido',i:'»',f:()=>U.dashCd*=.75},
  {n:'BRASAS ETERNAS',d:'Quemadura +60% daño',i:'☀',f:()=>U.burn*=1.6},
- {n:'SED DE SANGRE',d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
- {n:'FURIA INTERNA',d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
- {n:'ESCUDO DE BRASAS',d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
- {n:'SED DE SANGRE',d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
- {n:'ESCAMAS DE ACERO',d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
- {n:'ALIENTO EXPLOSIVO',d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
- {n:'COLA ELÉCTRICA',d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
- {n:'PARADA MORTAL',d:'Parar también hiere al enemigo',i:'✦',f:()=>U.reflect=1},
- {n:'CONTAGIO',d:'Los enemigos en llamas queman a sus vecinos',i:'🔥',f:()=>U.spread=1},
- {n:'DASH ARDIENTE',d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
- {n:'GOLPE SÍSMICO',d:'El 3er golpe de cola crea una onda de choque',i:'🌋',f:()=>U.quake=1},
- {n:'ANILLO DE LLAMAS',d:'Parar o esquivar quema todo a tu alrededor',i:'⭕',f:()=>U.ringF=1},
- {n:'ALIENTO AMPLIO',d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
- {n:'PIEL DE DRAGÓN',d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
- {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
-let won=false,winGems=0;function openCards(){if(wave===25&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
+ {n:'SED DE SANGRE',max:3,d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
+ {n:'FURIA INTERNA',max:3,d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
+ {n:'ESCUDO DE BRASAS',max:3,d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
+ {n:'SED DE MUERTE',max:3,d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
+ {n:'ESCAMAS DE ACERO',max:3,d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
+ {n:'ALIENTO EXPLOSIVO',max:1,d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
+ {n:'COLA ELÉCTRICA',max:3,d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
+ {n:'PARADA MORTAL',max:1,d:'Parar también hiere al enemigo',i:'✦',f:()=>U.reflect=1},
+ {n:'CONTAGIO',max:1,d:'Los enemigos en llamas queman a sus vecinos',i:'🔥',f:()=>U.spread=1},
+ {n:'DASH ARDIENTE',max:1,d:'Tu dash deja un rastro de fuego',i:'☄',f:()=>U.dashFire=1},
+ {n:'GOLPE SÍSMICO',max:1,d:'El 3er golpe de cola crea una onda de choque',i:'🌋',f:()=>U.quake=1},
+ {n:'ANILLO DE LLAMAS',max:1,d:'Parar o esquivar quema todo a tu alrededor',i:'⭕',f:()=>U.ringF=1},
+ {n:'ALIENTO AMPLIO',max:1,d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
+ {n:'PIEL DE DRAGÓN',max:3,d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
+ {n:'OJO CRÍTICO',max:3,d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
+let won=false,winGems=0;function openCards(){if(wave===25&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.filter(c=>!c.max||((U.tk||{})[c.n]||0)<c.max);cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
 let bonusPick=false;
-function chooseCard(i){cards[i].f();SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
+function chooseCard(i){const c0=cards[i];c0.f();U.tk=U.tk||{};U.tk[c0.n]=(U.tk[c0.n]||0)+1;SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
