@@ -50,7 +50,7 @@ function moveVec(){let x=stick.dx,y=stick.dy;if(keys.a||keys.arrowleft)x-=1;if(k
 // ---------- world state ----------
 let scene='menu',paused=false,time=0,tScale=1,freeze=0,shake=0,flashRed=0,flashWhite=0,bannerT=0,bannerTxt='',bannerSub='';
 let gmode='wave',BR=[],style=0,FR=[],mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[],wave=1,queue=[],score=0,best=+(localStorage.getItem('dd_arena_best')||0),combo=0,comboT=0,bestCombo=0,kills=0,waveClearT=0,cards=[],U,intro=0,stats;
-const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,spread:0,dashFire:0,quake:0,ringF:0,wide:0,regen:0,boom:0,chain:0,reflect:0,crit:0,pierce:0});
+const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd:1+.02*meta.spd,cool:1+.05*meta.cool,dashCd:1,burn:1,vamp:0,furia:1,armor:0,spread:0,dashFire:0,quake:0,ringF:0,wide:0,regen:0,boom:0,chain:0,reflect:0,crit:0,pierce:0,shield:0,thirst:0});
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
 const META_K=[['hp','CORAZÓN','+10 vida máx',i=>`${100+10*i} → ${110+10*i}`],['fire','LLAMA','+6% daño de fuego',0],['tail','COLA','+6% daño de cola',0],['spd','ALAS','+2% velocidad',0],['cool','FRÍO','+5% enfriamiento',0],['start','BRASAS','empiezas con +15 furia',0]];
@@ -78,6 +78,7 @@ function hurtPlayer(n,sx,sy,src){
  if(P.dead||scene!=="play"||window.__god)return false;
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
+ if(P.sh>0){P.sh--;P.inv=.8;ring(P.x,P.y-12,60,'#ffb04a',.45,8);burst(P.x,P.y-12,18,'#ffb04a',200,.5,4);ftxt(P.x,P.y-44,'¡ESCUDO!','#ffb04a',14,.9);SFX.parry();return false;}
  n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
@@ -161,9 +162,9 @@ function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;
  gainCombo(o.fire?.25:1);addStyle(o.fire?(P.fstreak>2?.02:.07):1.3);P.furia=Math.min(100,P.furia+(o.fire?.14:1.4)*U.furia*(e.boss?.7:1));
  if(e.hp<=0){killEnemy(e,o);return 2;}return 1;}
 function gainCombo(n){combo+=n;comboT=2.8;if(combo>bestCombo)bestCombo=combo|0;const c=combo|0;const th=[[10,'¡BIEN!'],[25,'¡GENIAL!'],[45,'¡ÉPICO!'],[70,'¡INCREÍBLE!'],[100,'¡LEGENDARIO!']];for(const[k,t]of th){if(c>=k&&(P.lastRank||0)<k){P.lastRank=k;banner(t,'combo x'+k,1.1);SFX.pick();}}if(c<5)P.lastRank=0;}
-function killEnemy(e,o){e.dead=true;if(!queue.length&&!E.some(q=>!q.dead&&q!==e)){slowT=1;tScale=.28;hitstop(.12);zoomK=Math.max(zoomK,.05);ftxt(e.x,e.y-70,'¡OLEADA LIMPIA!','#ffe36a',16,1.4);}e.dieT=0;e.rv=(e.kx>=0?1:-1)*R(3,7);e.kx*=1.6;e.ky*=1.6;e.vz=-R(90,160);if(CP.length<14)CP.push(e);kills++;stats.kills++;const m=(1+Math.floor(combo/10)*.25)*SMUL[rankIdx()];score+=Math.round(e.d.sc*m);addStyle(5);SFX.die();
+function killEnemy(e,o){e.dead=true;if(!queue.length&&!E.some(q=>!q.dead&&q!==e)){slowT=1;tScale=.28;hitstop(.12);zoomK=Math.max(zoomK,.05);ftxt(e.x,e.y-70,'¡OLEADA LIMPIA!','#ffe36a',16,1.4);}e.dieT=0;e.rv=(e.kx>=0?1:-1)*R(3,7);e.kx*=1.6;e.ky*=1.6;e.vz=-R(90,160);if(CP.length<14)CP.push(e);kills++;stats.kills++;if(U.thirst)P.furia=Math.min(100,P.furia+U.thirst*(e.boss?25:3));const m=(1+Math.floor(combo/10)*.25)*SMUL[rankIdx()];score+=Math.round(e.d.sc*m);addStyle(5);SFX.die();
  burst(e.x,e.y-14,e.boss?60:22,e.burnT>0?'#ff7a2a':'#ffd9a0',e.boss?330:210,.7,e.boss?6:4,120);ring(e.x,e.y-10,e.boss?120:46,'#fff',.35,5);
- hitstop(e.boss?.35:.07);shk(e.boss?26:7);if(e.boss){tScale=.2;slowT=1.2;flashWhite=.8;banner('¡JEFE DERROTADO!',e.d.name,2.4);queue.length=0;for(let i=0;i<9;i++)setTimeout(()=>{if(scene!=='play')return;const x=e.x+R(-40,40),y=e.y+R(-60,10);ring(x,y,R(40,80),i%2?'#ffd34a':'#ff7a2a',.4,6);burst(x,y,16,i%2?'#ffe9a0':'#ff6a2a',230,.6,5,60);shk(10+i);SFX.boom();},i*130);for(const q of E.slice())if(!q.dead&&q!==e){q.dead=true;kills++;score+=q.d.sc;burst(q.x,q.y-14,12,'#fff',200,.6,3);CP.length<14&&CP.push(Object.assign(q,{dieT:0,rv:R(-6,6),vz:-R(80,160)}));}}
+ hitstop(e.boss?.35:.07);shk(e.boss?26:7);if(e.boss){tScale=.2;slowT=1.2;flashWhite=.8;banner('¡JEFE DERROTADO!',e.d.name,2.4);meta.gems+=12;saveMeta();ftxt(e.x,e.y-90,'+12 ◆','#9fd8ff',18,1.8);queue.length=0;for(let i=0;i<9;i++)setTimeout(()=>{if(scene!=='play')return;const x=e.x+R(-40,40),y=e.y+R(-60,10);ring(x,y,R(40,80),i%2?'#ffd34a':'#ff7a2a',.4,6);burst(x,y,16,i%2?'#ffe9a0':'#ff6a2a',230,.6,5,60);shk(10+i);SFX.boom();},i*130);for(const q of E.slice())if(!q.dead&&q!==e){q.dead=true;kills++;score+=q.d.sc;burst(q.x,q.y-14,12,'#fff',200,.6,3);CP.length<14&&CP.push(Object.assign(q,{dieT:0,rv:R(-6,6),vz:-R(80,160)}));}}
  if(U.boom&&!e.boss){ring(e.x,e.y-10,70,'#ff7a2a',.4,6);burst(e.x,e.y-10,14,'#ff7a2a',200,.4,4);for(const q of E)if(!q.dead&&q!==e&&dist(e.x,e.y,q.x,q.y)<75)dmgEnemy(q,26*U.fire,{kx:(q.x-e.x)*4,ky:(q.y-e.y)*4,fire:0});}
  if(e.aff==='boom'){addZone(e.x,e.y,64,.75,16*e.dm,null,{meteor:1});ftxt(e.x,e.y-52,'¡CUIDADO!','#ff6a4a',12,.9);}
  const dr=e.boss?4:(e.aff==='tank'?3:rnd()<.17?1:0);for(let i=0;i<dr;i++)PK.push({x:e.x+R(-16,16),y:e.y+R(-8,8),t:0,k:rnd()<.78?'heart':'ember',vy:-90});
@@ -308,7 +309,7 @@ function saveRun(){try{if(wave<2||P.dead)return;localStorage.setItem('dd_run',JS
 function clearRun(){try{localStorage.removeItem('dd_run');}catch(_){}}
 function getRun(){try{const r=JSON.parse(localStorage.getItem('dd_run')||'null');return r&&r.w>1?r:null;}catch(_){return null;}}
 function loadRun(){const r=getRun();if(!r){startGame();return;}gmode=r.gm;startGame();U=Object.assign(newU(),r.U);P.max=r.max;P.hp=Math.min(r.max,r.hp);wave=r.w;score=r.sc;stats=Object.assign(stats,r.st);bestCombo=r.bc;kills=r.k;won=r.won;E=[];PR=[];ZN=[];BM=[];FR=[];hintT=0;startWave();}
-function startWave(){saveRun();stats.hw=0;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
+function startWave(){saveRun();stats.hw=0;P.sh=U.shield;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
 let spawnT=0,mtT=3;
 function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','Aviso en BLANCO → toca COLA = PARADA');else if(t==='archer')hint('arc','DASH atraviesa flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo frena el fuego: rómpelo con COLA x3');else if(t==='berserk')hint('ber','¡DASH justo al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes se aturden si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),12);
  if(queue.length&&spawnT<=0&&alive<cap&&!P.dead){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
@@ -323,6 +324,8 @@ const UPG=[
  {n:'BRASAS ETERNAS',d:'Quemadura +60% daño',i:'☀',f:()=>U.burn*=1.6},
  {n:'SED DE SANGRE',d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
  {n:'FURIA INTERNA',d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
+ {n:'ESCUDO DE BRASAS',d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
+ {n:'SED DE SANGRE',d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
  {n:'ESCAMAS DE ACERO',d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
  {n:'ALIENTO EXPLOSIVO',d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
  {n:'COLA ELÉCTRICA',d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
@@ -743,5 +746,5 @@ let last=performance.now(),fpsA=60;
 let tU=0,tR=0,qT=0;function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);qT+=rdt;if(qT>2.5&&scene==='play'){qT=0;if(fpsA<44&&dpr>1){dprMax=Math.max(1,dpr-.35);resize();fpsA=60;}}time+=scene==='play'?0:rdt;const t0=performance.now();update(rdt);musicTick();const t1=performance.now();render();const t2=performance.now();tU=lerp(tU,t1-t0,.05);tR=lerp(tR,t2-t1,.05);requestAnimationFrame(frame);}
 if(!P){U=newU();P=newPlayer();stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};}
 requestAnimationFrame(frame);
-window.__dbg={killAll(){for(const e of E.slice())if(!e.dead){e.spawn=0;e.hp=0;killEnemy(e,{kx:0,ky:0});}},get tS(){return[tScale,slowT,typeof hs!=="undefined"?hs:0]},get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
+window.__dbg={killAll(){for(const e of E.slice())if(!e.dead){e.spawn=0;e.hp=0;killEnemy(e,{kx:0,ky:0});}},get tS(){return[tScale,slowT,typeof hs!=="undefined"?hs:0]},get P(){return P},get U(){return U},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
 </script></body></html>

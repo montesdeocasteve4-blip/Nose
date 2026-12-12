@@ -138,7 +138,7 @@ function saveRun(){try{if(wave<2||P.dead)return;localStorage.setItem('dd_run',JS
 function clearRun(){try{localStorage.removeItem('dd_run');}catch(_){}}
 function getRun(){try{const r=JSON.parse(localStorage.getItem('dd_run')||'null');return r&&r.w>1?r:null;}catch(_){return null;}}
 function loadRun(){const r=getRun();if(!r){startGame();return;}gmode=r.gm;startGame();U=Object.assign(newU(),r.U);P.max=r.max;P.hp=Math.min(r.max,r.hp);wave=r.w;score=r.sc;stats=Object.assign(stats,r.st);bestCombo=r.bc;kills=r.k;won=r.won;E=[];PR=[];ZN=[];BM=[];FR=[];hintT=0;startWave();}
-function startWave(){saveRun();stats.hw=0;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
+function startWave(){saveRun();stats.hw=0;P.sh=U.shield;const ti=Math.floor((wave-1)/5)%THEMES.length;if(ti!==themeIdx||(wave>1&&(wave-1)%5===0)){if(ti!==themeIdx)setTheme(ti);if(wave>1&&(wave-1)%5===0)setTimeout(()=>banner('ZONA: '+THEMES[ti].n,'¡nuevos peligros!',2.2),1900);}mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
 let spawnT=0,mtT=3;
 function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','Aviso en BLANCO → toca COLA = PARADA');else if(t==='archer')hint('arc','DASH atraviesa flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo frena el fuego: rómpelo con COLA x3');else if(t==='berserk')hint('ber','¡DASH justo al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes se aturden si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),12);
  if(queue.length&&spawnT<=0&&alive<cap&&!P.dead){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
@@ -153,6 +153,8 @@ const UPG=[
  {n:'BRASAS ETERNAS',d:'Quemadura +60% daño',i:'☀',f:()=>U.burn*=1.6},
  {n:'SED DE SANGRE',d:'Robas vida con la cola',i:'🩸',f:()=>U.vamp+=.4},
  {n:'FURIA INTERNA',d:'+40% furia ganada',i:'⚡',f:()=>U.furia*=1.4},
+ {n:'ESCUDO DE BRASAS',d:'Absorbe 1 golpe por oleada',i:'🔰',f:()=>U.shield++},
+ {n:'SED DE SANGRE',d:'Cada muerte llena la furia',i:'🩸',f:()=>U.thirst++},
  {n:'ESCAMAS DE ACERO',d:'-18% daño recibido',i:'🛡',f:()=>U.armor+=.18},
  {n:'ALIENTO EXPLOSIVO',d:'Los enemigos explotan al morir',i:'💥',f:()=>U.boom=1},
  {n:'COLA ELÉCTRICA',d:'El golpe final lanza rayos',i:'⚡',f:()=>U.chain++},
