@@ -158,9 +158,10 @@ function drawHUD(){
  bar(46,34,150,9,P.heat/100,P.over>0?'#ff3b30':'#ffb347',P.over>0?'#a01010':'#e0661a','#2a1d10');if(P.over>0)txt('SOBRECALENTADO',121,39,8,'#ffd0c0');
  bar(46,47,150,6,P.rage>0?P.rage/7:P.furia/100,P.furia>=100&&Math.floor(time*8)%2?'#fff3a0':'#ffd34a','#d49a1a','#2a2210');
  panel(W-150,8,100,28,8);txt('OLEADA '+wave,W-100,22,13,'#ffe9b0');
+ {const left=E.filter(q=>!q.dead&&!q.boss).length+queue.length;if(left>0)txt('☠ '+left,14,72,12,'#e8d8c0','left');}
  panel(W-150,40,100,20,8);txt(String(score).padStart(6,'0'),W-100,50,12,'#fff');
  ctx.fillStyle='rgba(20,13,12,.82)';ctx.beginPath();ctx.roundRect(W-42,8,34,52,8);ctx.fill();ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe9b0';if(paused){ctx.beginPath();ctx.moveTo(W-30,22);ctx.lineTo(W-18,34);ctx.lineTo(W-30,46);ctx.fill();}else{ctx.fillRect(W-32,22,6,24);ctx.fillRect(W-22,22,6,24);}
- const boss=E.find(e=>e.boss&&!e.dead);if(boss&&boss.spawn<=0){panel(40,66,W-80,26,8);bar(48,74,W-96,10,boss.hp/boss.max,boss.phase===2?'#ff5a3a':'#d9b33c',boss.phase===2?'#a01010':'#a07a1c');txt(boss.d.name,W/2,100,11,'#ffe9b0');}
+ const boss=E.find(e=>e.boss&&!e.dead);if(boss&&boss.spawn<=0){panel(40,66,W-80,26,8);bar(48,74,W-96,10,boss.hp/boss.max,boss.phase===2?'#ff5a3a':'#d9b33c',boss.phase===2?'#a01010':'#a07a1c');ctx.fillStyle='rgba(20,10,8,.9)';for(const m of[.55,.3])ctx.fillRect(48+(W-96)*m-1,73,2,12);txt(boss.d.name,W/2,100,11,'#ffe9b0');}
  if(combo>=3){const c=combo|0,k=comboT/2.8,sz=18+Math.min(14,c/6);ctx.save();ctx.translate(W-24,150);ctx.rotate(.06);txt(c+' HITS',0,0,sz,c>=45?'#ff7a3a':c>=25?'#ffd34a':'#fff','right');ctx.fillStyle='#140d0c';ctx.fillRect(-90,sz/2+4,92,6);ctx.fillStyle='#ffd34a';ctx.fillRect(-89,sz/2+5,90*k,4);ctx.restore();}
  {const ri=rankIdx();if(ri>0){const R2=RANKS[ri-1],nx=RANKS[ri]?RANKS[ri][1]:100,pv=R2[1];ctx.save();ctx.translate(30,124);txt(R2[0],0,0,30+ri*2.5,R2[2]);ctx.fillStyle='#140d0c';ctx.fillRect(-18,20,36,6);ctx.fillStyle=R2[2];ctx.fillRect(-17,21,34*clamp((style-pv)/(nx-pv),0,1),4);if(ri>=3)txt('x'+SMUL[ri],24,0,11,'#fff','left');ctx.restore();}}
  // controls
