@@ -20,13 +20,13 @@ function updEnemy(e,dt){
  if(e.state==='move'||e.state==='rec'){e.ang=ap;e.face=dx>=0?1:-1;}
  e.cd-=dt;
  switch(e.type){
- case'soldier':case'shield':{
+ case'soldier':case'shield':case'knight':{
   if(e.state==='move'){const rng=e.d.reach-8;if(d>rng){let sp=e.spd;if(d>rng+60||attackers()>=maxAtk()===false)sp=e.spd;moveE(e,dt,P.x,P.y,sp*(attackers()>=maxAtk()&&d<120?.0:1));
     if(attackers()>=maxAtk()&&d<130){const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.7);if(d<95)moveE(e,dt,e.x-dx/d*40,e.y-dy/d*40,e.spd*.6);}}
    if(d<e.d.reach+10&&e.cd<=0&&attackers()<maxAtk()){e.state='wind';e.st=e.d.wind*(e.type==='shield'?1:Math.max(.55,1-wave*.015));e.ang=ap;SFX.warn();}}
   else if(e.state==='wind'){e.st-=dt;if(e.st>.18)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){e.angP=e.ang;e.x+=Math.cos(e.ang)*10;e.y+=Math.sin(e.ang)*10;
     ring(e.x+Math.cos(e.ang)*22,e.y-14+Math.sin(e.ang)*22,22,'#fff',.15,2);
-    if(inCone(e,e.d.reach+8,e.d.arc)){if(P.parryT>0&&!P.dashT)parry(e);else hurtPlayer(e.d.dmg*e.dm,e.x,e.y);}e.state='rec';e.st=e.d.rec;e.cd=R(.5,1.1);e.swing=.2;}}
+    const big=e.type==='knight'&&e.cmb===2;if(inCone(e,e.d.reach+(big?16:8),big?2.7:e.d.arc)){if(P.parryT>0&&!P.dashT){parry(e);e.cmb=0;e.stun=2.1;e.vuln=2.4;e.swing=.2;break;}else hurtPlayer(e.d.dmg*e.dm*(big?1.6:1),e.x,e.y);}e.swing=.2;if(e.type==='knight'&&e.cmb<2){e.cmb++;e.state='wind';e.st=e.cmb===2?.6:.36;e.ang=ap;SFX.warn();}else{e.cmb=0;e.state='rec';e.st=e.d.rec;e.cd=R(.5,1.1);}}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
  case'berserk':{
@@ -106,13 +106,14 @@ function updHazards(dt){
   else if(p.life>0&&dist(p.x,p.y,P.x,P.y-10)<P.r+p.r){if(P.parryT>0&&p.k==='arrow'){p.fr=true;p.vx*=-1.4;p.vy*=-1.4;p.dmg*=3;p.life=2;SFX.parry();ftxt(P.x,P.y-50,'¡REBOTADA!','#ffe36a',12,.8);P.furia=Math.min(100,P.furia+8);}else{if(hurtPlayer(p.dmg,p.x-p.vx,p.y-p.vy))p.life=0;else if(P.dashT>0){}}}}
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
-function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4]];
+function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6]];
  if(boss){const b=['boss1','boss2','boss3'][(w/5-1)%3|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
-function startWave(){queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:'prepárate...',1.8);spawnT=1.2;}
-let spawnT=0;
-function updWaves(dt){if(scene!=='play')return;spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),10);
+function makeTraps(){TR=[];if(wave<3)return;const n=Math.min(4,1+Math.floor(wave/3));for(let i=0;i<n;i++){let x,y,ok;do{x=R(AX0+40,AX1-40);y=R(AY0+50,AY1-30);ok=dist(x,y,P.x,P.y)>90;}while(!ok);TR.push({x,y,r:22,ph:i*1.3,cd:0});}}
+function startWave(){mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
+let spawnT=0,mtT=3;
+function updWaves(dt){if(scene!=='play')return;if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),10);
  if(queue.length&&spawnT<=0&&alive<cap){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
  if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){openCards();}}}
 const UPG=[

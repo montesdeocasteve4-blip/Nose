@@ -2,9 +2,9 @@
 function render(){
  ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.clearRect(0,0,W,H);
  let sx=0,sy=0;if(shake>0){sx=R(-1,1)*shake*.5;sy=R(-1,1)*shake*.5;}
- ctx.save();ctx.translate(sx,sy);ctx.drawImage(FLOOR,0,0);drawTorches();
+ ctx.save();ctx.translate(sx,sy);if(zoomK>0&&scene==='play'){const z=1+zoomK;ctx.translate(180,300);ctx.scale(z,z);ctx.translate(-180,-300);}ctx.drawImage(FLOOR,0,0);drawTorches();
  if(scene==='menu'){drawMenu();ctx.restore();return;}
- drawTelegraphs();drawParticles(false);
+ drawTraps();drawTelegraphs();drawParticles(false);
  // depth sort
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
