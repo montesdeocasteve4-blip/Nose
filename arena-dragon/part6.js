@@ -51,7 +51,7 @@ function drawForge(){ctx.fillStyle='rgba(8,4,10,.88)';ctx.fillRect(0,0,W,H);txt(
  panel(W/2-70,548,140,40,10,'rgba(80,30,10,.9)');txt('VOLVER',W/2,568,18,'#ffe36a');txt('Gana gemas jugando: cuanto más lejos, más.',W/2,606,11,'#c9a05a');}
 function cardRect(i){return{x:24,y:120+i*118,w:W-48,h:104};}
 function drawCards(){ctx.fillStyle='rgba(8,4,10,.82)';ctx.fillRect(0,0,W,H);txt(bonusPick?'¡BOTÍN DE JEFE!':'¡OLEADA '+wave+' SUPERADA!',W/2,64,22,'#ffe36a');txt(bonusPick?'elige una mejora EXTRA':'elige una mejora',W/2,92,13,'#fff');
- cards.forEach((c,i)=>{const r=cardRect(i);const hv=Math.sin(time*3+i)*2;const rar=c.max===1?['ÉPICA','#c58bff','rgba(60,30,90,.96)','197,139,255']:c.max?['RARA','#5ac8ff','rgba(22,44,66,.96)','90,200,255']:['COMÚN','#d9b33c','rgba(40,26,18,.95)','255,200,100'];
+ cards.forEach((c,i)=>{const r=cardRect(i);const hv=Math.sin(time*3+i)*2;const rar=c.r===2?['ÉPICA','#c58bff','rgba(60,30,90,.96)','197,139,255']:c.r===1?['RARA','#5ac8ff','rgba(22,44,66,.96)','90,200,255']:['COMÚN','#d9b33c','rgba(40,26,18,.95)','255,200,100'];
   panel(r.x,r.y+hv,r.w,r.h,12,rar[2]);chamf(r.x,r.y+hv,r.w,r.h,8);ctx.strokeStyle=rar[1];ctx.lineWidth=2.2;ctx.stroke();
   const gg=ctx.createLinearGradient(r.x,0,r.x+r.w,0);gg.addColorStop(0,`rgba(${rar[3]},.22)`);gg.addColorStop(1,`rgba(${rar[3]},0)`);ctx.fillStyle=gg;ctx.fillRect(r.x+6,r.y+hv+6,r.w-12,r.h-12);
   txt(rar[0],r.x+r.w-14,r.y+hv+14,9.5,rar[1],'right');
