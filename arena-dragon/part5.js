@@ -127,7 +127,12 @@ function drawParticles(top){
   else{ctx.globalAlpha=Math.min(1,k*2);ctx.fillStyle=p.col;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);ctx.globalAlpha=1;}}}
 // ---------- HUD ----------
 function txt(s,x,y,sz,fill,al='center',st='#140d0c'){ctx.font=`900 ${sz}px "Trebuchet MS",Arial,sans-serif`;ctx.textAlign=al;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle=st;ctx.lineWidth=Math.max(3,sz/3.4);ctx.strokeText(s,x,y);ctx.fillStyle=fill;ctx.fillText(s,x,y);}
-function panel(x,y,w,h,r=8,fill='rgba(20,13,12,.82)'){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='rgba(255,220,150,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h-4,r-2);ctx.stroke();}
+function chamf(x,y,w,h,c){ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w-c,y);ctx.lineTo(x+w,y+c);ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x+c,y+h);ctx.lineTo(x,y+h-c);ctx.lineTo(x,y+c);ctx.closePath();}
+function panel(x,y,w,h,r=8,fill){const c=Math.min(9,Math.max(4,r*.7));const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(40,30,34,.93)');g.addColorStop(1,'rgba(14,9,12,.93)');
+ chamf(x,y,w,h,c);ctx.fillStyle=fill||g;ctx.fill();ctx.lineJoin='miter';ctx.strokeStyle='#0a0607';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#a07a3c';ctx.lineWidth=1.6;ctx.stroke();
+ chamf(x+4,y+4,w-8,h-8,Math.max(2,c-3));ctx.strokeStyle='rgba(255,215,140,.16)';ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle='#d9b05a';for(const[px,py]of[[x+c*.45,y+c*.45],[x+w-c*.45,y+c*.45],[x+c*.45,y+h-c*.45],[x+w-c*.45,y+h-c*.45]]){ctx.beginPath();ctx.arc(px,py,1.6,0,TAU);ctx.fill();}
+ ctx.fillStyle='rgba(255,225,160,.5)';ctx.fillRect(x+c+4,y+1,Math.max(0,w-2*c-8),1.2);}
 function bar(x,y,w,h,k,c1,c2,back='#2a1010'){ctx.fillStyle='#140d0c';ctx.beginPath();ctx.roundRect(x-2,y-2,w+4,h+4,h/2+2);ctx.fill();ctx.fillStyle=back;ctx.beginPath();ctx.roundRect(x,y,w,h,h/2);ctx.fill();k=clamp(k,0,1);if(k>0){const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,Math.max(h,w*k),h,h/2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+4,y+2,Math.max(0,w*k-8),2);}}
 function drawHUD(){
  panel(8,8,196,50);
