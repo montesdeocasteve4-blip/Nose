@@ -155,6 +155,8 @@ const UPG=[
  {n:'CORAZÓN DE DRAGÓN',r:0,d:'+20 vida máx y cura 30%',i:'heart',f:()=>{U.hp+=20;P.max+=20;P.hp=Math.min(P.max,P.hp+P.max*.3);}},
  {n:'ALAS VELOCES',r:0,max:4,d:'+8% velocidad',i:'wing',f:()=>U.spd*=1.08},
  {n:'BRASAS ETERNAS',r:0,d:'Quemadura +35% daño',i:'sun',f:()=>U.burn*=1.35},
+ {n:'IMÁN',r:0,max:2,d:'Atraes corazones y botín desde el doble de lejos',i:'gem',f:()=>U.mag=(U.mag||1)+1},
+ {n:'BOTÍN',r:1,max:2,d:'+30% gemas al terminar la partida',i:'crown',f:()=>U.gemM=(U.gemM||1)*1.3},
  {n:'DASH RÁPIDO',r:1,max:3,d:'Dash recarga 25% más rápido',i:'dash',f:()=>U.dashCd*=.75},
  {n:'SED DE SANGRE',r:1,max:3,d:'Robas vida con la cola',i:'drop',f:()=>U.vamp+=.4},
  {n:'FURIA INTERNA',r:1,max:3,d:'+40% furia ganada',i:'bolt',f:()=>U.furia*=1.4},

@@ -40,8 +40,8 @@ function step(dt){
  E=E.filter(e=>!e.dead);
  for(const b of BR){if(b.fuse!==undefined&&!b.dead){b.fuse-=dt;if(rnd()<.6)part(b.x+R(-4,4),b.y-20,R(-20,20),-60,.3,3,'#ffd34a',1);if(b.fuse<=0)boom(b);}}BR=BR.filter(b=>!b.dead);
  updHazards(dt);updTraps(dt);updWaves(dt);
- for(const k of PK){k.t+=dt;k.vy+=300*dt;if(k.t<.5)k.y+=k.vy*dt*.5;const d=dist(P.x,P.y,k.x,k.y);if(k.t>.35&&d<70){k.x+=(P.x-k.x)*dt*6;k.y+=(P.y-6-k.y)*dt*6;}
-  if(d<22&&!P.dead){k.t=999;if(k.k==='heart'){P.hp=Math.min(P.max,P.hp+14);ftxt(P.x,P.y-50,'+14','#6dff8a',13,.8);burst(P.x,P.y-10,8,'#6dff8a',100,.4,3);}else{P.furia=Math.min(100,P.furia+12);ftxt(P.x,P.y-50,'+furia','#ffd34a',11,.8);burst(P.x,P.y-10,8,'#ffd34a',100,.4,3);}SFX.pick();}}
+ for(const k of PK){k.t+=dt;k.vy+=300*dt;if(k.t<.5)k.y+=k.vy*dt*.5;const d=dist(P.x,P.y,k.x,k.y);if(k.t>.35&&d<70*(U.mag||1)){k.x+=(P.x-k.x)*dt*6;k.y+=(P.y-6-k.y)*dt*6;}
+  if(d<22&&!P.dead){k.t=999;if(k.k==='gem'){meta.gems+=1;saveMeta();ftxt(P.x,P.y-50,'+1 ◆','#9fd8ff',13,.8);burst(P.x,P.y-10,8,'#5ac8ff',100,.4,3);}else if(k.k==='heart'){P.hp=Math.min(P.max,P.hp+14);ftxt(P.x,P.y-50,'+14','#6dff8a',13,.8);burst(P.x,P.y-10,8,'#6dff8a',100,.4,3);}else{P.furia=Math.min(100,P.furia+12);ftxt(P.x,P.y-50,'+furia','#ffd34a',11,.8);burst(P.x,P.y-10,8,'#ffd34a',100,.4,3);}SFX.pick();}}
  PK=PK.filter(k=>k.t<20&&k.t<999);
  for(const p of PT){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.life-=dt;if(p.type===1){p.vy-=40*dt;p.vx*=.97;}}
  PT=PT.filter(p=>p.life>0);

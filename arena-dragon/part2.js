@@ -9,7 +9,7 @@ function hurtPlayer(n,sx,sy,src){
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
  if(P.sh>0){P.sh--;P.inv=.8;ring(P.x,P.y-12,60,'#ffb04a',.45,8);burst(P.x,P.y-12,18,'#ffb04a',200,.5,4);ftxt(P.x,P.y-44,'¡ESCUDO!','#ffb04a',14,.9);SFX.parry();return false;}
- n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;if(E.some(q=>q.aff==='ice'&&!q.dead&&Math.abs(q.x-sx)<1&&Math.abs(q.y-sy)<1)){P.chill=1.6;ftxt(P.x,P.y-58,'¡CONGELADO!','#9fe6ff',12,.9);}stats.ps=0;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
+ n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;if(E.some(q=>q.aff==='ice'&&!q.dead&&Math.abs(q.x-sx)<1&&Math.abs(q.y-sy)<1)){P.chill=1.6;ftxt(P.x,P.y-58,'¡CONGELADO!','#9fe6ff',12,.9);tone(1800,.25,'sine',.06,-900);noise(.2,.08,6000);}stats.ps=0;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;hintT=0;PR=[];setTimeout(()=>{if(scene!=='play'||!P.dead)return;scene='over';newRec=score>best;endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
@@ -99,5 +99,5 @@ function killEnemy(e,o){e.dead=true;if(!queue.length&&!E.some(q=>!q.dead&&q!==e)
  hitstop(e.boss?.35:.07);shk(e.boss?26:7);if(e.boss){tScale=.2;slowT=1.2;flashWhite=.8;banner('¡JEFE DERROTADO!',e.d.name,2.4);meta.gems+=12;saveMeta();ftxt(e.x,e.y-90,'+12 ◆','#9fd8ff',18,1.8);queue.length=0;for(let i=0;i<9;i++)setTimeout(()=>{if(scene!=='play')return;const x=e.x+R(-40,40),y=e.y+R(-60,10);ring(x,y,R(40,80),i%2?'#ffd34a':'#ff7a2a',.4,6);burst(x,y,16,i%2?'#ffe9a0':'#ff6a2a',230,.6,5,60);shk(10+i);SFX.boom();},i*130);for(const q of E.slice())if(!q.dead&&q!==e){q.dead=true;kills++;score+=q.d.sc;burst(q.x,q.y-14,12,'#fff',200,.6,3);CP.length<14&&CP.push(Object.assign(q,{dieT:0,rv:R(-6,6),vz:-R(80,160)}));}}
  if(U.boom&&!e.boss){ring(e.x,e.y-10,92,'#ff7a2a',.4,6);burst(e.x,e.y-10,14,'#ff7a2a',200,.4,4);for(const q of E)if(!q.dead&&q!==e&&dist(e.x,e.y,q.x,q.y)<95)dmgEnemy(q,55*U.fire,{kx:(q.x-e.x)*4,ky:(q.y-e.y)*4,fire:0});}
  if(e.aff==='boom'){addZone(e.x,e.y,64,.75,16*e.dm,null,{meteor:1});ftxt(e.x,e.y-52,'¡CUIDADO!','#ff6a4a',12,.9);}
- const dr=e.boss?4:(e.aff==='tank'?3:rnd()<.17?1:0);for(let i=0;i<dr;i++)PK.push({x:e.x+R(-16,16),y:e.y+R(-8,8),t:0,k:rnd()<.78?'heart':'ember',vy:-90});
+ if(e.aff&&rnd()<.35)PK.push({x:e.x,y:e.y,t:0,k:'gem',vy:-110});const dr=e.boss?4:(e.aff==='tank'?3:rnd()<.17?1:0);for(let i=0;i<dr;i++)PK.push({x:e.x+R(-16,16),y:e.y+R(-8,8),t:0,k:rnd()<.78?'heart':'ember',vy:-90});
  for(const z of ZN)if(z.owner===e)z.dead=true;}
