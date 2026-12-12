@@ -45,7 +45,9 @@ const newU=()=>({fire:1+.06*meta.fire,tail:1+.06*meta.tail,hp:100+10*meta.hp,spd
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
 const META_K=[['hp','CORAZÓN','+10 vida máx',i=>`${100+10*i} → ${110+10*i}`],['fire','LLAMA','+6% daño de fuego',0],['tail','COLA','+6% daño de cola',0],['spd','ALAS','+2% velocidad',0],['cool','FRÍO','+5% enfriamiento',0],['start','BRASAS','empiezas con +15 furia',0]];
-let meta=(()=>{try{return Object.assign({gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0},JSON.parse(localStorage.getItem('dd_meta')||'{}'));}catch(e){return{gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0};}})();
+let meta=(()=>{try{return Object.assign({skin:0,own:[0],gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0},JSON.parse(localStorage.getItem('dd_meta')||'{}'));}catch(e){return{skin:0,own:[0],gems:0,hp:0,fire:0,tail:0,spd:0,cool:0,start:0,runs:0,bestW:0};}})();
+const SKINS=[{n:'Verde clásico',g:'#4fbf5a',d:'#2f8a3f',b:'#f5d48a',bl:'#d9ad5a',w:'#3ea34c',sp:'#e8573c',c:0},{n:'Azul glacial',g:'#4aa0e6',d:'#27609e',b:'#f2ead0',bl:'#c8b98a',w:'#3a86cc',sp:'#ffe27a',c:40},{n:'Rojo magma',g:'#e0584a',d:'#992a22',b:'#ffd9a0',bl:'#d9a05a',w:'#c8443a',sp:'#ffd34a',c:80},{n:'Violeta mística',g:'#a46ae6',d:'#6a3aa8',b:'#f5d6ff',bl:'#c89ae0',w:'#8a52c8',sp:'#7fffe0',c:150},{n:'Dorado real',g:'#eab83a',d:'#a87a1a',b:'#fff0c8',bl:'#e0c070',w:'#d0a02a',sp:'#e8573c',c:250}];
+let drawSkin=meta.skin|0;
 const saveMeta=()=>{try{localStorage.setItem('dd_meta',JSON.stringify(meta));}catch(e){}};const metaCost=k=>Math.round(12*(1+meta[k]*.9)*(1+meta[k]*.15));
 let gemGain=0,hintT=0,hintTxt='',tut=(()=>{try{return JSON.parse(localStorage.getItem('dd_tut')||'{}');}catch(e){return{};}})();
 function hint(k,s){if(tut[k])return;tut[k]=1;try{localStorage.setItem('dd_tut',JSON.stringify(tut));}catch(e){}hintTxt=s;hintT=4.2;}
