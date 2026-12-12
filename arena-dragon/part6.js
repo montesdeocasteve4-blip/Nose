@@ -7,6 +7,7 @@ function render(){
  drawTelegraphs();drawParticles(false);
  // depth sort
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
+ for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
  drawFX();drawParticles(true);
  for(const f of FT){const k=f.t/f.life;ctx.globalAlpha=k>.7?(1-k)/.3:1;txt(f.s,f.x,f.y,f.sz,f.col);ctx.globalAlpha=1;}
  ctx.restore();
@@ -17,7 +18,7 @@ function render(){
  if(slowT>0){ctx.strokeStyle='rgba(120,230,255,.35)';ctx.lineWidth=14;ctx.strokeRect(0,0,W,FLOORB);}
  drawHUD();
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
- if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,280,40,'#ffe36a');txt('toca para seguir',W/2,330,14,'#fff');}
+ if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');}
  if(scene==='pick')drawCards();
  if(scene==='over')drawOver();
 }
@@ -44,7 +45,7 @@ function uiTap(x,y){if(scene==='menu'||scene==='over'){if(scene==='menu'||y>440)
  else if(scene==='pick'){cards.forEach((c,i)=>{const r=cardRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)chooseCard(i);});}}
 // ---------- loop ----------
 let last=performance.now(),fpsA=60;
-function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);time+=scene==='play'?0:rdt;update(rdt);render();requestAnimationFrame(frame);}
+function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);time+=scene==='play'?0:rdt;update(rdt);musicTick();render();requestAnimationFrame(frame);}
 if(!P){U=newU();P=newPlayer();stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};}
 requestAnimationFrame(frame);
-window.__dbg={get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard};
+window.__dbg={get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};

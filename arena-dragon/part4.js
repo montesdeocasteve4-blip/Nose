@@ -1,5 +1,5 @@
 // ---------- main update ----------
-function startGame(){U=newU();P=newPlayer();E=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
+function startGame(){U=newU();P=newPlayer();E=[];CP=[];PR=[];ZN=[];BM=[];PT=[];FT=[];SL=[];PK=[];wave=1;score=0;combo=0;comboT=0;bestCombo=0;kills=0;tScale=1;slowT=0;freeze=0;stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};scene='play';paused=false;startWave();}
 function update(rdt){
  if(scene==='play'&&!paused){
   if(slowT>0){slowT-=rdt;if(slowT<=0)tScale=1;}else tScale=lerp(tScale,1,Math.min(1,rdt*4));
@@ -26,6 +26,8 @@ function step(dt){
  P.x+=P.vx*dt;P.y+=P.vy*dt;P.x=clamp(P.x,AX0+P.r,AX1-P.r);P.y=clamp(P.y,AY0+10,AY1);
  if(P.dashT<=0&&P.hp<P.max*.3){P.lowHpT+=dt;}
  }
+ for(const c of CP){c.dieT+=dt;c.x+=c.kx*dt;c.y+=c.ky*dt;c.kx*=Math.pow(.02,dt);c.ky*=Math.pow(.02,dt);c.vz+=420*dt;c.zz=(c.zz||0)+c.vz*dt;if(c.zz>0){c.zz=0;c.vz*=-.3;}c.rot=(c.rot||0)+c.rv*dt*(c.dieT<.5?1:.2);}
+ CP=CP.filter(c=>c.dieT<1.1);
  for(const e of E)if(!e.dead)updEnemy(e,dt);
  E=E.filter(e=>!e.dead);
  updHazards(dt);updWaves(dt);

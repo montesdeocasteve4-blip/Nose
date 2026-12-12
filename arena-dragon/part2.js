@@ -4,12 +4,12 @@ function newPlayer(){return{x:180,y:360,vx:0,vy:0,face:1,aim:0,hp:U.hp,max:U.hp,
 function dmgMult(){return(P.crit>0?1.5+U.crit*.25:1);}
 function nearestTarget(){const[mx,my]=moveVec();let best=null,bs=1e9;for(const e of E){if(e.dead||e.spawn>0)continue;let d=dist(P.x,P.y,e.x,e.y);let s=d;if(mx||my){const a=Math.atan2(e.y-P.y,e.x-P.x),b=Math.atan2(my,mx);s=d*(1+.9*(1-Math.cos(angDiff(a,b))));}if(e.boss)s*=.8;if(s<bs){bs=s;best=e;}}return best;}
 function hurtPlayer(n,sx,sy,src){
- if(P.dead||scene!=='play')return false;
+ if(P.dead||scene!=="play"||window.__god)return false;
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
  n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
- hitstop(.09);shk(10);flashRed=.45;SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
+ hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;setTimeout(()=>{scene='over';if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
  return true;}
 function perfect(){P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
@@ -74,7 +74,7 @@ function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;
  gainCombo(o.fire?.25:1);P.furia=Math.min(100,P.furia+(o.fire?.14:1.4)*U.furia*(e.boss?.7:1));
  if(e.hp<=0){killEnemy(e,o);return 2;}return 1;}
 function gainCombo(n){combo+=n;comboT=2.8;if(combo>bestCombo)bestCombo=combo|0;const c=combo|0;const th=[[10,'¡BIEN!'],[25,'¡GENIAL!'],[45,'¡ÉPICO!'],[70,'¡INCREÍBLE!'],[100,'¡LEGENDARIO!']];for(const[k,t]of th){if(c>=k&&(P.lastRank||0)<k){P.lastRank=k;banner(t,'combo x'+k,1.1);SFX.pick();}}if(c<5)P.lastRank=0;}
-function killEnemy(e,o){e.dead=true;kills++;stats.kills++;const m=1+Math.floor(combo/10)*.25;score+=Math.round(e.d.sc*m);SFX.die();
+function killEnemy(e,o){e.dead=true;e.dieT=0;e.rv=(e.kx>=0?1:-1)*R(3,7);e.kx*=1.6;e.ky*=1.6;e.vz=-R(90,160);if(CP.length<14)CP.push(e);kills++;stats.kills++;const m=1+Math.floor(combo/10)*.25;score+=Math.round(e.d.sc*m);SFX.die();
  burst(e.x,e.y-14,e.boss?60:22,e.burnT>0?'#ff7a2a':'#ffd9a0',e.boss?330:210,.7,e.boss?6:4,120);ring(e.x,e.y-10,e.boss?120:46,'#fff',.35,5);
  hitstop(e.boss?.35:.07);shk(e.boss?26:7);if(e.boss){tScale=.2;slowT=1.2;flashWhite=.8;}
  if(U.boom&&!e.boss){ring(e.x,e.y-10,70,'#ff7a2a',.4,6);burst(e.x,e.y-10,14,'#ff7a2a',200,.4,4);for(const q of E)if(!q.dead&&q!==e&&dist(e.x,e.y,q.x,q.y)<75)dmgEnemy(q,26*U.fire,{kx:(q.x-e.x)*4,ky:(q.y-e.y)*4,fire:0});}

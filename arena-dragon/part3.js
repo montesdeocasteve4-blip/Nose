@@ -12,7 +12,7 @@ function updEnemy(e,dt){
  if(e.spawn>0){e.spawn-=dt;return;}
  if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.3;const b=(e.boss?5:9)*U.burn;e.hp-=b;stats.dmg+=b;if(e.hp<=0){killEnemy(e,{});return;}}if(rnd()<.5)part(e.x+R(-8,8),e.y-R(4,26),R(-8,8),R(-50,-20),.4,R(2,4),rnd()<.5?'#ff7a2a':'#ffd34a',1);}
  e.x+=e.kx*dt;e.y+=e.ky*dt;const fr=Math.pow(.0009,dt);e.kx*=fr;e.ky*=fr;
- const wasX=e.x,wasY=e.y;e.x=clamp(e.x,AX0+e.r,AX1-e.r);e.y=clamp(e.y,AY0+6,AY1);
+ const wasX=e.x,wasY=e.y;e.x=clamp(e.x,AX0+e.r,AX1-e.r);e.y=clamp(e.y,e.boss?AY0+62:AY0+6,AY1);
  if((wasX!==e.x||wasY!==e.y)&&Math.hypot(e.kx,e.ky)>330&&!e.boss){e.stun=Math.max(e.stun,.9);dmgEnemy(e,18,{noKb:1});shk(5);burst(e.x,e.y-14,8,'#aaa',120,.3,3);ftxt(e.x,e.y-48,'¡CONTRA EL MURO!','#ffd34a',11,.9);}
  if(e.stun>0){e.stun-=dt;return;}
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ap=Math.atan2(dy,dx);
