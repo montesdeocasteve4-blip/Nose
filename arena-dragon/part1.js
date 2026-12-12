@@ -29,7 +29,7 @@ function recompute(){press.fire=false;for(const id in touches){const t=touches[i
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();const[x,y]=toLogical(e);try{cv.setPointerCapture(e.pointerId);}catch(_){}
  if(scene!=='play'){uiTap(x,y);return;}
  if(x>W-44&&y<62&&y>6){paused=!paused;return;}
- if(paused){if(x>110&&x<250&&y>350&&y<394){muted=!muted;return;}if(x>110&&x<250&&y>410&&y<450){paused=false;P.hp=0;P.dead=true;endRun();scene='over';return;}paused=false;return;}
+ if(paused){if(x>110&&x<250&&y>350&&y<394){muted=!muted;return;}if(x>110&&x<250&&y>410&&y<450){paused=false;if(wave>=2){scene='menu';return;}P.hp=0;P.dead=true;endRun();scene='over';return;}paused=false;return;}
  const b=btnAt(x,y);if(b){touches[e.pointerId]={btn:b};if(!b.hold)edge[b.id]=true;b.down=true;recompute();return;}
  if(!stick.on&&x<200&&y>250){stick.on=true;stick.id=e.pointerId;stick.ox=x;stick.oy=y;stick.dx=0;stick.dy=0;touches[e.pointerId]={stick:true};}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===stick.id){const[x,y]=toLogical(e);let dx=x-stick.ox,dy=y-stick.oy;const l=Math.hypot(dx,dy),m=46;if(l>m){stick.ox+=dx/l*(l-m);stick.oy+=dy/l*(l-m);dx=dx/l*m;dy=dy/l*m;}stick.dx=dx/m;stick.dy=dy/m;}});
