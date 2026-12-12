@@ -60,6 +60,7 @@ function updEnemy(e,dt){
     e.hp=0;e.selfBoom=1;killEnemy(e,{kx:0,ky:0});}}
   break;}
  case'berserk':{
+  if(e.hp<e.max*.5&&!e.enr){e.enr=1;e.spd*=1.3;ftxt(e.x,e.y-50,'¡FURIA!','#ff4a3a',12,.9);tone(140,.25,'sawtooth',.08,-40);}
   if(e.state==='move'){const want=e.cw>0?150:110;if(d>want)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*50,e.y+Math.sin(pa)*50,e.spd*.8);}
    if(e.cd<=0&&d<260&&attackers()<maxAtk()){e.state='wind';e.st=e.d.wind*windF();e.ang=ap;SFX.warn();}}
   else if(e.state==='wind'){e.st-=dt;if(e.st>.2)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){e.state='charge';e.st=.55;e.angP=e.ang;e.hit=false;}}
