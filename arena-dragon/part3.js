@@ -66,7 +66,7 @@ function updEnemy(e,dt){
  case'archer':{
   if(e.state==='move'){if(d<120)moveE(e,dt,e.x-dx/d*100,e.y-dy/d*100,e.spd*1.5);else if(d>e.d.keep+20)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.6);}
    if(e.cd<=0&&d>90){e.state='wind';e.st=e.d.wind*windF();e.ang=ap;SFX.warn();}}
-  else if(e.state==='wind'){e.st-=dt;if(e.st>.3)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){shoot(e.x+Math.cos(e.ang)*14,e.y-16+Math.sin(e.ang)*14,e.ang,270+wave*4,e.d.dmg*e.dm);e.state='rec';e.st=e.d.rec;e.cd=R(1.4,2.4);SFX.tail();}}
+  else if(e.state==='wind'){e.st-=dt;if(e.st>.3)e.ang=ap;e.face=Math.cos(e.ang)>=0?1:-1;if(e.st<=0){for(const o of(wave>=12?[-.22,0,.22]:[0]))shoot(e.x+Math.cos(e.ang)*14,e.y-16+Math.sin(e.ang)*14,e.ang+o,270+wave*4,e.d.dmg*e.dm*(o?.7:1));e.state='rec';e.st=e.d.rec;e.cd=R(1.4,2.4);SFX.tail();}}
   else if(e.state==='rec'){e.st-=dt;if(e.st<=0)e.state='move';}
   break;}
  case'mage':{
@@ -147,7 +147,7 @@ function startWave(){saveRun();if(wave===26&&gmode==='wave')setTimeout(()=>banne
 let spawnT=0,mtT=3;
 function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','Aviso en BLANCO: toca COLA = PARADA');else if(t==='archer')hint('arc','DASH atraviesa flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo frena el fuego: rómpelo con COLA x3');else if(t==='berserk')hint('ber','¡DASH justo al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes se aturden si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),12);
  if(queue.length&&spawnT<=0&&alive<cap&&!P.dead){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
- if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){if(P.hp<P.max*.6)PK.push({x:P.x+R(-30,30),y:P.y-20,t:0,k:'heart',vy:-90});if(stats.hw===0&&wave>1){const b=150*wave;score+=b;ftxt(P.x,P.y-60,'¡SIN DAÑO! +'+b,'#9fe8a8',16,1.6);}openCards();}}}
+ if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.08),i*90));if(P.hp<P.max*.6)PK.push({x:P.x+R(-30,30),y:P.y-20,t:0,k:'heart',vy:-90});if(stats.hw===0&&wave>1){const b=150*wave;score+=b;ftxt(P.x,P.y-60,'¡SIN DAÑO! +'+b,'#9fe8a8',16,1.6);meta.gems+=2;saveMeta();ftxt(P.x,P.y-82,'+2 ◆','#9fd8ff',14,1.6);}openCards();}}}
 const UPG=[
  {n:'LLAMA VIVA',r:0,d:'+18% daño de fuego',i:'fire',f:()=>U.fire*=1.18},
  {n:'ENFRIAMIENTO',r:0,max:4,d:'El fuego aguanta 20% más antes de sobrecalentar',i:'snow',f:()=>U.cool*=1.2},

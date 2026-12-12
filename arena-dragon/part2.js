@@ -9,7 +9,7 @@ function hurtPlayer(n,sx,sy,src){
  if(P.dashT>0){if(P.perfCd<=0){perfect();}return false;}
  if(P.inv>0)return false;
  if(P.sh>0){P.sh--;P.inv=.8;ring(P.x,P.y-12,60,'#ffb04a',.45,8);burst(P.x,P.y-12,18,'#ffb04a',200,.5,4);ftxt(P.x,P.y-44,'¡ESCUDO!','#ffb04a',14,.9);SFX.parry();return false;}
- n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;stats.ps=0;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
+ n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;if(E.some(q=>q.aff==='ice'&&!q.dead&&Math.abs(q.x-sx)<1&&Math.abs(q.y-sy)<1)){P.chill=1.6;ftxt(P.x,P.y-58,'¡CONGELADO!','#9fe6ff',12,.9);}stats.ps=0;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
  if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;hintT=0;PR=[];setTimeout(()=>{if(scene!=='play'||!P.dead)return;scene='over';newRec=score>best;endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
@@ -80,7 +80,7 @@ const DEF={
  boss3:{hp:980,spd:60,r:28,dmg:26,sc:4000,boss:1,name:'TITÁN BERSERKER'}};
 function mkEnemy(type,x,y,lv){const d=DEF[type],sc=d.boss?1+.05*(wave-1):1+.09*(wave-1);const mh=mut==='BLINDADOS'?1.35:1,ms=mut==='RÁPIDOS'?1.22:1;const e={type,d,x,y,hp:d.hp*sc*mh,max:d.hp*sc*mh,r:d.r,spd:d.spd*ms*(1+.012*(wave-1)),cmb:0,state:'move',st:0,cd:R(.4,1.4),face:-1,stun:0,kx:0,ky:0,flash:0,burnT:0,burnTick:0,t:rnd()*9,dead:false,cw:rnd()<.5?1:-1,boss:!!d.boss,fireRes:type==='boss4',dm:1+.04*(wave-1)+.06*Math.max(0,wave-10),ang:0,angP:0,guarding:!!d.guard,spawn:d.boss?1.7:.7,vuln:0,numAcc:0,numT:0,atk:'',phase:1,hover:0,attacks:0};return e;}
 function spawnEnemy(type,x,y){if(x===undefined){const s=(rnd()*3)|0;if(s===0){x=AX0+14;y=R(AY0+10,AY1-30);}else if(s===1){x=AX1-14;y=R(AY0+10,AY1-30);}else{x=R(AX0+40,AX1-40);y=AY0+16;}}
- const e=mkEnemy(type,x,y);if(wave>=4&&!e.boss&&rnd()<Math.min(.34,.08+wave*.018)){const a=['rap','tank','boom'][(rnd()*3)|0];e.aff=a;if(a==='rap'){e.spd*=1.35;e.hp*=.9;e.max*=.9;}else if(a==='tank'){e.hp*=1.8;e.max*=1.8;e.d=Object.assign({},e.d,{sc:e.d.sc*2});}}E.push(e);ring(x,y-8,28,'#c58bff',.7,4);return e;}
+ const e=mkEnemy(type,x,y);if(wave>=4&&!e.boss&&rnd()<Math.min(.34,.08+wave*.018)){const a=['rap','tank','boom','ice'][(rnd()*(wave>=7?4:3))|0];e.aff=a;if(a==='rap'){e.spd*=1.35;e.hp*=.9;e.max*=.9;}else if(a==='tank'){e.hp*=1.8;e.max*=1.8;e.d=Object.assign({},e.d,{sc:e.d.sc*2});}}E.push(e);ring(x,y-8,28,'#c58bff',.7,4);return e;}
 function dmgEnemy(e,n,o={}){if(e.dead||e.spawn>0)return 0;if(e.boss&&U.bossD)n*=1+.25*U.bossD;
  if(e.guarding&&e.type==='shield'&&o.src&&!o.roar){const a=Math.atan2(o.src[1]-e.y,o.src[0]-e.x);if(Math.abs(angDiff(e.ang||0,a))<1.35){
    if(o.gb){e.guarding=false;e.stun=1.7;e.guardBreak=3.5;n*=1.8;ring(e.x,e.y-14,48,'#ffd34a',.4,5);ftxt(e.x,e.y-52,'¡GUARDIA ROTA!','#ffd34a',13,1);hitstop(.1);shk(8);SFX.big();}

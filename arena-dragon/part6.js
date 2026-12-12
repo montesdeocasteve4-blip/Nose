@@ -1,3 +1,4 @@
+const TIPS=['Rompe escudos con el 3er golpe de cola','Golpea al Bombardero antes de que explote','Sal del círculo del Ogro con un DASH','Los jefes se aturden al chocar con el muro','Las cartas ÉPICAS cambian tu forma de jugar','Encadena paradas y esquivas para una RACHA','Limpia una oleada sin daño: puntos y gemas'];
 let lightT=0;
 // ---------- render ----------
 function render(){
@@ -38,7 +39,7 @@ function drawMenu(){
  if(d.firing){ctx.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const f=((time*3+i/14)%1);ctx.fillStyle=`rgba(255,${120+f*100|0},40,${.8*(1-f)})`;ctx.beginPath();ctx.arc(215+f*120,300+Math.sin(i+time*8)*8*f,6+f*16,0,TAU);ctx.fill();}ctx.globalCompositeOperation='source-over';}
  txt('DRAGO',W/2,120,52,'#7bd65a');txt('DUNGEON',W/2,166,44,'#ffd34a');txt('ARENA DE FUEGO',W/2,204,16,'#ffe9b0');panel(W/2-86,216,172,28,10);txt('MODO: '+(gmode==='boss'?'SOLO JEFES':'OLEADAS')+' ▸',W/2,230,13,'#9fd8ff');
  {const r=getRun();if(r){const q=1+Math.sin(time*4)*.03;ctx.save();ctx.translate(W/2,393);ctx.scale(q,q);panel(-115,-20,230,40,12,'rgba(20,60,40,.95)');txt('CONTINUAR · OLEADA '+r.w,0,0,15,'#9fe8a8');ctx.restore();}}
- panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA cuando el aviso parpadea blanco = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt('Rompe escudos con el 3er golpe de cola',W/2,492,11,'#ffd34a');
+ panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA cuando el aviso parpadea blanco = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt(TIPS[Math.floor(time/4)%TIPS.length],W/2,492,11,'#ffd34a');
  const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,548);ctx.scale(p,p);panel(-100,-26,200,52,14,'rgba(80,30,10,.9)');txt('¡A LUCHAR!',0,0,24,'#ffe36a');ctx.restore();
  panel(W/2-70,584,140,34,10);txt('FORJA  ◆'+meta.gems,W/2,601,14,'#9fd8ff');
  txt('mejor: '+best+' · oleada '+meta.bestW+' · kills '+(meta.kills||0),W/2,630,11,'#c9a05a');}
