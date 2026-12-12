@@ -419,6 +419,7 @@ const THEMES=[
  {n:'VOLCÁN',bg:'#140806',h:10,s:14,dl:-2,rune:'255,90,30',wh:8,wl:15,ban:'#aa2a10',f1:'#ff4a10',f2:'#ffd04a',glow:'255,90,30',dust:'rgba(255,140,50,.55)',lava:1},
  {n:'PICO HELADO',bg:'#0a1018',h:205,s:22,dl:4,rune:'110,190,255',wh:210,wl:24,ban:'#2a5ab0',f1:'#7ad0ff',f2:'#f0fbff',glow:'110,190,255',dust:'rgba(230,250,255,.5)',ice:1}];
 const FLOORS=[];let TH=THEMES[0],themeIdx=0;function setTheme(i){themeIdx=i%THEMES.length;TH=THEMES[themeIdx];if(!FLOORS[themeIdx])FLOORS[themeIdx]=buildFloor(TH);FLOOR=FLOORS[themeIdx];}
+THEMES.forEach((t,i)=>setTimeout(()=>{if(!FLOORS[i])FLOORS[i]=buildFloor(t);},1500+i*700));
 buildVig();setTheme(0);
 const TORCH=[[40,92],[320,92],[110,92],[250,92]];
 let GLOW=null;function mkGlow(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return c;}
@@ -722,5 +723,5 @@ let last=performance.now(),fpsA=60;
 let tU=0,tR=0,qT=0;function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;fpsA=lerp(fpsA,1/Math.max(.001,rdt),.05);qT+=rdt;if(qT>2.5&&scene==='play'){qT=0;if(fpsA<44&&dpr>1){dprMax=Math.max(1,dpr-.35);resize();fpsA=60;}}time+=scene==='play'?0:rdt;const t0=performance.now();update(rdt);musicTick();const t1=performance.now();render();const t2=performance.now();tU=lerp(tU,t1-t0,.05);tR=lerp(tR,t2-t1,.05);requestAnimationFrame(frame);}
 if(!P){U=newU();P=newPlayer();stats={kills:0,dmg:0,hurt:0,perfect:0,parry:0,roars:0};}
 requestAnimationFrame(frame);
-window.__dbg={get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
+window.__dbg={killAll(){for(const e of E.slice())if(!e.dead){e.spawn=0;e.hp=0;killEnemy(e,{kx:0,ky:0});}},get tS(){return[tScale,slowT,typeof hs!=="undefined"?hs:0]},get P(){return P},get E(){return E},get scene(){return scene},startGame,press,edge,get wave(){return wave},get fps(){return fpsA},get tU(){return tU},get tR(){return tR},get dpr(){return dpr},get U(){return U},keys,spawnEnemy,get PT(){return PT.length},openCards,chooseCard,setWave:n=>{wave=n;E=[];PR=[];ZN=[];BM=[];scene="play";startWave();},god:v=>{window.__god=v;}};
 </script></body></html>

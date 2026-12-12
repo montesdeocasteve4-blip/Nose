@@ -86,6 +86,7 @@ const THEMES=[
  {n:'VOLCÁN',bg:'#140806',h:10,s:14,dl:-2,rune:'255,90,30',wh:8,wl:15,ban:'#aa2a10',f1:'#ff4a10',f2:'#ffd04a',glow:'255,90,30',dust:'rgba(255,140,50,.55)',lava:1},
  {n:'PICO HELADO',bg:'#0a1018',h:205,s:22,dl:4,rune:'110,190,255',wh:210,wl:24,ban:'#2a5ab0',f1:'#7ad0ff',f2:'#f0fbff',glow:'110,190,255',dust:'rgba(230,250,255,.5)',ice:1}];
 const FLOORS=[];let TH=THEMES[0],themeIdx=0;function setTheme(i){themeIdx=i%THEMES.length;TH=THEMES[themeIdx];if(!FLOORS[themeIdx])FLOORS[themeIdx]=buildFloor(TH);FLOOR=FLOORS[themeIdx];}
+THEMES.forEach((t,i)=>setTimeout(()=>{if(!FLOORS[i])FLOORS[i]=buildFloor(t);},1500+i*700));
 buildVig();setTheme(0);
 const TORCH=[[40,92],[320,92],[110,92],[250,92]];
 let GLOW=null;function mkGlow(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return c;}
