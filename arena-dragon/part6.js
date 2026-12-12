@@ -27,7 +27,7 @@ function render(){
  drawHUD();
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
  if(hintT>0){const a=Math.min(1,hintT*2,(4.2-hintT)*4);ctx.globalAlpha=a;panel(20,474,W-40,30,10);txt(hintTxt,W/2,489,11.5,'#ffe9b0');ctx.globalAlpha=1;}
- if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');panel(110,410,140,40,12);txt('ABANDONAR',180,430,14,'#ff9a8a');}
+ if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,230,40,'#ffe36a');txt('Oleada '+wave+' · '+score+' pts · '+stats.kills+' kills',W/2,268,13,'#ffe9b0');txt('toca para seguir',W/2,300,14,'#fff');txt('Mejor racha: '+(stats.pb||0)+'  ·  combo '+bestCombo,W/2,322,11,'#9fd8ff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');panel(110,410,140,40,12);txt(wave>=2?'GUARDAR Y SALIR':'ABANDONAR',180,430,14,'#ff9a8a');}
  if(scene==='pick')drawCards();if(scene==='win')drawWin();
  if(scene==='over')drawOver();
 }
