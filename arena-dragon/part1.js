@@ -1,4 +1,5 @@
 // ===== DRAGO DUNGEON · ARENA DE FUEGO =====
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(typeof r==='number'?r:(r&&r[0])||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};
 const W=360,H=640,AX0=20,AX1=340,AY0=138,AY1=506,FLOORB=520;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let scale=1,dpr=1,offX=0,offY=0;

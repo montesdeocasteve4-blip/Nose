@@ -23,7 +23,7 @@ function step(dt){
  if(wantFire&&P.dashT<=0)fireTick(dt);else if(P.over<=0)P.heat=Math.max(0,P.heat-(P.heat>70?22:30)*dt*U.cool);
  if(edge.tail&&P.stun<=0)doTail();if(edge.dash&&P.stun<=0)doDash();if(edge.roar)doRoar();
  const[mx,my]=moveVec();let sp=130*U.spd*(P.firing?.62:1)*(P.tailT>0?.55:1)*(P.over>0?.8:1);
- if(P.dashT>0){P.dashT-=dt;sp=0;P.x+=P.dd[0]*620*dt;P.y+=P.dd[1]*620*dt;if(rnd()<.8)part(P.x,P.y-10,0,0,.3,R(8,14),'rgba(120,255,140,.5)',2);if(U.dashFire&&(P.ft=(P.ft||0)-dt)<=0){P.ft=.03;FR.push({x:P.x,y:P.y,t:0});}
+ if(P.dashT>0){P.dashT-=dt;if(P.dashT<=0)P.inv=Math.max(P.inv,.12);sp=0;P.x+=P.dd[0]*620*dt;P.y+=P.dd[1]*620*dt;if(rnd()<.8)part(P.x,P.y-10,0,0,.3,R(8,14),'rgba(120,255,140,.5)',2);if(U.dashFire&&(P.ft=(P.ft||0)-dt)<=0){P.ft=.03;FR.push({x:P.x,y:P.y,t:0});}
   for(const b of BR)if(!b.dead&&b.fuse===undefined&&dist(P.x,P.y,b.x,b.y)<26)b.fuse=.05;
   for(const e of E){if(e.dead||e.spawn>0||P.dashHit.includes(e))continue;if(dist(P.x,P.y,e.x,e.y)<e.r+P.r+8){P.dashHit.push(e);dmgEnemy(e,12*U.tail*dmgMult(),{kx:P.dd[0]*200,ky:P.dd[1]*200,src:[P.x,P.y],gb:e.guarding?1:0,tail:1});if(e.guarding){}}}}
  else if(P.stun<=0){P.vx=lerp(P.vx,mx*sp,Math.min(1,dt*14));P.vy=lerp(P.vy,my*sp,Math.min(1,dt*14));if(!P.firing&&P.tailT<=0&&Math.abs(mx)>.2)P.face=mx>0?1:-1;}
