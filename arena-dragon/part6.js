@@ -41,7 +41,7 @@ function drawMenu(){
  panel(30,420,300,92);txt('Fuego se sobrecalienta: ¡no lo spamees!',W/2,438,11,'#ffe9b0');txt('COLA cuando el aviso parpadea blanco = PARADA',W/2,456,11,'#7fe3ff');txt('DASH al ataque enemigo = ESQUIVA PERFECTA',W/2,474,11,'#7fe3ff');txt('Rompe escudos con el 3er golpe de cola',W/2,492,11,'#ffd34a');
  const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,548);ctx.scale(p,p);panel(-100,-26,200,52,14,'rgba(80,30,10,.9)');txt('¡A LUCHAR!',0,0,24,'#ffe36a');ctx.restore();
  panel(W/2-70,584,140,34,10);txt('FORJA  ◆'+meta.gems,W/2,601,14,'#9fd8ff');
- txt('mejor: '+best+' · oleada '+meta.bestW,W/2,630,11,'#c9a05a');}
+ txt('mejor: '+best+' · oleada '+meta.bestW+' · kills '+(meta.kills||0),W/2,630,11,'#c9a05a');}
 let forgeTab=0;function forgeRect(i){return{x:20,y:116+i*68,w:W-40,h:60};}
 function drawForge(){ctx.fillStyle='rgba(8,4,10,.88)';ctx.fillRect(0,0,W,H);txt('FORJA DEL DRAGÓN',W/2,40,24,'#ffd34a');txt('◆ '+meta.gems+' gemas',W/2,70,15,'#9fd8ff');
  for(let t=0;t<2;t++){const x=20+t*160;panel(x,86,160,24,8,forgeTab===t?'rgba(90,60,24,.95)':'rgba(26,18,14,.95)');txt(t?'ASPECTOS':'MEJORAS',x+80,98,13,forgeTab===t?'#ffe36a':'#9a8a70');}
@@ -55,7 +55,7 @@ function drawCards(){ctx.fillStyle='rgba(8,4,10,.82)';ctx.fillRect(0,0,W,H);txt(
   ctx.fillStyle='#140d0c';ctx.beginPath();ctx.arc(r.x+46,r.y+hv+52,32,0,TAU);ctx.fill();ctx.strokeStyle='#d9b33c';ctx.lineWidth=3;ctx.stroke();ctx.font='34px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(c.i,r.x+46,r.y+hv+54);
   txt(c.n,r.x+92,r.y+hv+34,17,'#ffd34a','left');ctx.font='13px "Trebuchet MS",sans-serif';wrapTxt(c.d,r.x+92,r.y+hv+62,r.w-106,16);});}
 function wrapTxt(s,x,y,w,lh){ctx.font='700 13px "Trebuchet MS",Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';const words=s.split(' ');let line='';for(const wd of words){const t=line?line+' '+wd:wd;if(ctx.measureText(t).width>w&&line){ctx.fillStyle='#e8d8c0';ctx.fillText(line,x,y);y+=lh;line=wd;}else line=t;}ctx.fillStyle='#e8d8c0';ctx.fillText(line,x,y);}
-function drawOver(){ctx.fillStyle='rgba(30,0,0,.78)';ctx.fillRect(0,0,W,H);txt('HAS CAÍDO',W/2,110,40,'#ff5a4a');
+function drawOver(){ctx.fillStyle='rgba(30,0,0,.78)';ctx.fillRect(0,0,W,H);txt('HAS CAÍDO',W/2,110,40,'#ff5a4a');if(newRec){const q=1+Math.sin(time*6)*.06;ctx.save();ctx.translate(W/2,140);ctx.scale(q,q);txt('¡NUEVO RÉCORD!',0,0,16,'#ffd34a');ctx.restore();}
  panel(30,160,300,260,14);const rows=[['Oleada',wave],['Puntos',score],['Récord',Math.max(best,score)],['Enemigos',stats.kills],['Mejor combo',bestCombo],['Paradas',stats.parry],['Esquivas perfectas',stats.perfect],['Rugidos',stats.roars]];
  rows.forEach((r,i)=>{txt(r[0],50,186+i*29,14,'#e8d8c0','left');txt(String(r[1]),310,186+i*29,15,'#ffe36a','right');});
  txt('+'+gemGain+' ◆ gemas',W/2,432,18,'#9fd8ff');const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,500);ctx.scale(p,p);panel(-110,-28,220,56,14,'rgba(80,30,10,.9)');txt('OTRA VEZ',0,0,26,'#ffe36a');ctx.restore();panel(W/2-60,570,120,34,10);txt('MENÚ',W/2,587,16,'#e8d8c0');}

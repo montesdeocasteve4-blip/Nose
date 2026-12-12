@@ -1,3 +1,4 @@
+let newRec=false;
 // ---------- player ----------
 const SZ=1.25;
 function newPlayer(){return{x:180,y:360,vx:0,vy:0,face:1,aim:0,hp:U.hp,max:U.hp,heat:0,over:0,furia:0,inv:0,dashT:0,dashCd:0,dd:[0,0],dashHit:[],tailT:0,tailStep:0,tailCd:0,comboWin:0,parryT:0,crit:0,rage:0,t:0,firing:false,stun:0,dead:false,perfCd:0,r:13,trail:[],fireTick:0,fireSfx:0,roarT:0,lowHpT:0};}
@@ -11,9 +12,9 @@ function hurtPlayer(n,sx,sy,src){
  n=Math.round(n*(1-Math.min(.6,U.armor)));P.hp-=n;stats.hw=1;stats.ps=0;style*=.35;P.inv=.7;combo=0;comboT=0;stats.hurt++;
  const a=Math.atan2(P.y-sy,P.x-sx);P.vx+=Math.cos(a)*260;P.vy+=Math.sin(a)*260;P.stun=.18;
  hitstop(.09);shk(10);flashRed=.45;vib(40);SFX.hurt();burst(P.x,P.y-12,14,'#ff4b3a',170,.5,3.5);ftxt(P.x,P.y-40,'-'+n,'#ff5a4a',16,1);
- if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;hintT=0;PR=[];setTimeout(()=>{if(scene!=='play'||!P.dead)return;scene='over';endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
+ if(P.hp<=0){P.hp=0;P.dead=true;SFX.boom();burst(P.x,P.y-12,50,'#5fd35f',260,1,5,200);hitstop(.3);tScale=.25;hintT=0;PR=[];setTimeout(()=>{if(scene!=='play'||!P.dead)return;scene='over';newRec=score>best;endRun();if(score>best){best=score;try{localStorage.setItem('dd_arena_best',best);}catch(_){}}},1400);}
  return true;}
-function endRun(){clearRun();gemGain=Math.floor((Math.floor(score/220)+wave*3+stats.perfect+stats.parry)*(U.gemM||1));meta.gems+=gemGain;meta.runs++;meta.bestW=Math.max(meta.bestW,wave);saveMeta();}
+function endRun(){clearRun();meta.kills=(meta.kills||0)+stats.kills;gemGain=Math.floor((Math.floor(score/220)+wave*3+stats.perfect+stats.parry)*(U.gemM||1));meta.gems+=gemGain;meta.runs++;meta.bestW=Math.max(meta.bestW,wave);saveMeta();}
 function ringBlast(){if(!U.ringF)return;ring(P.x,P.y-8,110,'#ff7a2a',.5,8);burst(P.x,P.y-10,20,'#ff7a2a',240,.5,4);for(const e of E){if(e.dead||e.spawn>0)continue;if(dist(P.x,P.y,e.x,e.y)<115){dmgEnemy(e,40*U.fire,{noKb:1,fire:1});if(!e.fireRes)e.burnT=3*U.burn;}}}
 function streak(){stats.ps=(stats.ps||0)+1;stats.pb=Math.max(stats.pb||0,stats.ps);if(stats.ps>=3&&stats.ps%3===0){P.furia=Math.min(100,P.furia+25);P.hp=Math.min(P.max,P.hp+8);banner('¡RACHA!','maestro del ritmo x'+stats.ps,1.2);ring(P.x,P.y-10,110,'#ffd34a',.6,8);SFX.pick();}else if(stats.ps>1)ftxt(P.x,P.y-70,'racha x'+stats.ps,'#ffd34a',13,1);}
 function perfect(){streak();zoomK=Math.max(zoomK,.05);ringBlast();addStyle(18);P.perfCd=.5;tScale=.3;slowT=.7;P.crit=3.5;P.furia=Math.min(100,P.furia+22*U.furia);P.heat=Math.max(0,P.heat-35);stats.perfect++;
