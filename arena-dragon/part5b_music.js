@@ -1,3 +1,5 @@
+const DUST=Array.from({length:26},(_,i)=>({x:(i*47.3)%360,y:130+(i*83.7)%380,s:R(.6,1.8),p:R(0,9)}));
+function drawDust(){ctx.fillStyle='rgba(255,210,160,.35)';for(const d of DUST){const x=(d.x+Math.sin(time*.4+d.p)*18+time*4*d.s)%360,y=d.y+Math.cos(time*.5+d.p)*12;ctx.fillRect(x,y,d.s,d.s);}}
 // ---------- música procedural (oscilador, sin archivos) ----------
 const MUS={step:0,next:0,bass:[55,0,55,0,55,65.4,0,55, 49,0,49,0,49,58.3,0,49, 43.7,0,43.7,0,43.7,51.9,0,43.7, 49,0,49,58.3,0,65.4,73.4,0],lead:[220,0,261.6,0,329.6,0,261.6,0, 196,0,246.9,0,293.7,0,246.9,0, 174.6,0,220,0,261.6,0,220,0, 196,246.9,293.7,392,293.7,246.9,196,0]};
 function tAt(f,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}

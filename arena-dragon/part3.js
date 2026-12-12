@@ -9,7 +9,7 @@ const maxAtk=()=>Math.min(4,2+Math.floor(wave/5));
 function moveE(e,dt,tx,ty,sp){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;}
 function updEnemy(e,dt){
  e.t+=dt;e.flash-=dt;if(e.vuln>0)e.vuln-=dt;if(e.guardBreak>0){e.guardBreak-=dt;if(e.guardBreak<=0&&e.d.guard)e.guarding=true;}
- if(e.spawn>0){e.spawn-=dt;return;}
+ if(e.spawn>0){e.spawn-=dt;if(e.boss){if(rnd()<.6)part(e.x+R(-40,40),e.y-R(0,60),R(-20,20),R(-120,-40),.7,R(3,6),'#c58bff',1);if(e.spawn<=0){shk(26);hitstop(.15);ring(e.x,e.y-20,200,'#ff3a3a',.8,10);ring(e.x,e.y-20,120,'#fff',.5,6);SFX.roar();flashWhite=.35;}}return;}
  if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.3;const b=(e.boss?5:9)*U.burn;e.hp-=b;stats.dmg+=b;if(e.hp<=0){killEnemy(e,{});return;}}if(rnd()<.5)part(e.x+R(-8,8),e.y-R(4,26),R(-8,8),R(-50,-20),.4,R(2,4),rnd()<.5?'#ff7a2a':'#ffd34a',1);}
  e.x+=e.kx*dt;e.y+=e.ky*dt;const fr=Math.pow(.0009,dt);e.kx*=fr;e.ky*=fr;
  const wasX=e.x,wasY=e.y;e.x=clamp(e.x,AX0+e.r,AX1-e.r);e.y=clamp(e.y,e.boss?AY0+62:AY0+6,AY1);
@@ -62,7 +62,7 @@ function bossAI(e,dt,d,ap){
  if(e.state==='move'){const want=e.type==='boss2'?210:70;e.ang=ap;
    if(e.type==='boss2'){e.hover=Math.sin(e.t*2)*5;if(d<want-30)moveE(e,dt,e.x-(P.x-e.x)/d*100,e.y-(P.y-e.y)/d*100,e.spd*1.2);else if(d>want+40)moveE(e,dt,P.x,P.y,e.spd);else{const pa=ap+Math.PI/2*e.cw;moveE(e,dt,e.x+Math.cos(pa)*40,e.y+Math.sin(pa)*40,e.spd*.6);}}
    else if(d>want)moveE(e,dt,P.x,P.y,e.spd*(e.phase===2?1.3:1));
-   if(e.cd<=0){const o=e.type==='boss1'?(e.phase===2?['slam','charge','summon','cross','nova']:['slam','charge','summon']):e.type==='boss2'?(e.phase===2?['orbs','meteors','beam','blink','orbs']:['orbs','meteors','beam','blink']):(e.phase===2?['stomp','charge','spin','roarwave','charge']:['stomp','charge','spin']);
+   if(e.cd<=0){const o=e.type==='boss4'?(e.phase===2?['stomp','rocks','quake','beam','charge']:['stomp','charge','rocks','beam']):e.type==='boss1'?(e.phase===2?['slam','charge','summon','cross','nova']:['slam','charge','summon']):e.type==='boss2'?(e.phase===2?['orbs','meteors','beam','blink','orbs']:['orbs','meteors','beam','blink']):(e.phase===2?['stomp','charge','spin','roarwave','charge']:['stomp','charge','spin']);
      let a;do{a=o[(rnd()*o.length)|0];}while(a===e.atk&&o.length>1);e.atk=a;e.state='wind';e.attacks++;e.st=0;e.t2=0;e.ang=ap;beginBoss(e,ap);}}
  else if(e.state==='wind'){e.t2+=dt;runBoss(e,dt,ap,d);}
  else if(e.state==='charge'){e.st-=dt;e.x+=Math.cos(e.ang)*(e.type==='boss3'?560:500)*dt;e.y+=Math.sin(e.ang)*(e.type==='boss3'?560:500)*dt;if(rnd()<.8)part(e.x,e.y-2,R(-40,40),R(-30,10),.4,R(4,7),'#999',0);
@@ -76,6 +76,8 @@ function beginBoss(e,ap){const a=e.atk,p2=e.phase===2;
  else if(a==='summon'){e.dur=1;}
  else if(a==='cross'){const b=R(0,TAU);for(let k=0;k<4;k++){addBeam(e.x,e.y-10,b+k*Math.PI/2,430,30,1.0,.45,e.d.dmg*e.dm,e);addBeam(e.x,e.y-10,b+Math.PI/4+k*Math.PI/2,430,30,2.0,.45,e.d.dmg*e.dm,e);}e.dur=2.9;}
  else if(a==='nova'){e.dur=1;}
+ else if(a==='rocks'){const n=p2?7:5;for(let i=0;i<n;i++){const t=i===0?[P.x,P.y]:[clamp(P.x+R(-110,110),AX0+20,AX1-20),clamp(P.y+R(-100,100),AY0+10,AY1-6)];addZone(t[0],t[1],46,.95+i*.2,e.d.dmg*.8*e.dm,e,{rock:1});}e.dur=.95+n*.2+.3;}
+ else if(a==='quake'){addZone(e.x,e.y,75,.9,e.d.dmg*e.dm,e,{big:1});addZone(e.x,e.y,140,1.35,e.d.dmg*e.dm,e,{inner:75,big:1});addZone(e.x,e.y,205,1.8,e.d.dmg*e.dm,e,{inner:140,big:1});e.dur=2.3;}
  else if(a==='spin'){e.dur=1.6;addZone(e.x,e.y,86,.8,e.d.dmg*e.dm,e,{});}
  else if(a==='roarwave'){e.dur=1.2;ring(e.x,e.y-20,200,'#ff4a2a',1,8);}
  else if(a==='orbs'){e.dur=2.2;}
@@ -83,7 +85,7 @@ function beginBoss(e,ap){const a=e.atk,p2=e.phase===2;
  else if(a==='beam'){e.dur=2.0;e.ang=ap;}
  else if(a==='blink'){e.dur=1.5;burst(e.x,e.y-20,24,'#c58bff',200,.5,4);}}
 function runBoss(e,dt,ap,d){const a=e.atk,t=e.t2,p2=e.phase===2;
- if(a==='slam'||a==='stomp'){if(t>1.0&&!e.did){e.did=1;shk(20);if(p2&&a==='slam'){for(let i=0;i<10;i++)shoot(e.x,e.y-14,i/10*TAU,170,e.d.dmg*.5*e.dm,'orb',7);}}}
+ if(a==='slam'||a==='stomp'){if(e.type==='boss4'&&t>.95&&!e.did){e.did=1;for(let i=0;i<8;i++)shoot(e.x,e.y-14,i/8*TAU+.3,150,e.d.dmg*.45*e.dm,'orb',7);}if(t>1.0&&!e.did){e.did=1;shk(20);if(p2&&a==='slam'){for(let i=0;i<10;i++)shoot(e.x,e.y-14,i/10*TAU,170,e.d.dmg*.5*e.dm,'orb',7);}}}
  else if(a==='charge'){if(t<.8)e.ang=ap;if(t>=.8){e.state='charge';e.st=.7;e.hit=false;e.did=0;return;}}
  else if(a==='summon'){if(t>.9&&!e.did){e.did=1;const alive=E.filter(q=>!q.dead&&!q.boss).length;if(alive<6){for(let i=0;i<(p2?3:2);i++){spawnEnemy(i===2?'shield':'soldier',clamp(e.x+R(-70,70),AX0+20,AX1-20),clamp(e.y+R(20,70),AY0+20,AY1-4));}}ring(e.x,e.y-20,100,'#c58bff',.5,6);}}
  else if(a==='nova'){if(t>.7&&!e.did){e.did=1;const o=R(0,TAU);for(let i=0;i<16;i++)shoot(e.x,e.y-14,o+i/16*TAU,140,e.d.dmg*.5*e.dm,'orb',7);ring(e.x,e.y-14,80,'#ff7a2a',.4,6);}}
@@ -95,8 +97,8 @@ function runBoss(e,dt,ap,d){const a=e.atk,t=e.t2,p2=e.phase===2;
  if(t>=e.dur){e.state='rec';e.st=(a==='orbs'||a==='meteors'||a==='cross')?.9:1.1;e.vuln=a==='slam'||a==='stomp'||a==='spin'?e.st:0;e.did=0;e.spk=-1;e.oc=0;e.cd=1;}}
 // ---------- zones, beams, projectiles ----------
 function updHazards(dt){
- for(const z of ZN){z.t+=dt;if(z.t>=z.delay&&!z.done){z.done=true;const big=z.big;ring(z.x,z.y,z.r,z.meteor?'#ff7a2a':'#c58bff',.4,6);burst(z.x,z.y-6,big?26:16,z.meteor?'#ff9a2a':'#c58bff',z.r*3.2,.5,5);shk(big?14:8);SFX.boom();
-   if(dist(P.x,P.y,z.x,z.y)<z.r+P.r*.5)hurtPlayer(z.dmg,z.x,z.y);}if(z.t>z.delay+.25)z.dead=true;}
+ for(const z of ZN){z.t+=dt;if(z.t>=z.delay&&!z.done){z.done=true;const big=z.big;ring(z.x,z.y,z.r,z.meteor?'#ff7a2a':z.rock?'#b8a890':'#c58bff',.4,6);burst(z.x,z.y-6,big?26:16,z.meteor?'#ff9a2a':z.rock?'#b8a890':'#c58bff',z.r*3.2,.5,5);shk(big?14:8);SFX.boom();
+   {const dz=dist(P.x,P.y,z.x,z.y);if(dz<z.r+P.r*.5&&dz>(z.inner||0)-P.r*.3)hurtPlayer(z.dmg,z.x,z.y);}}if(z.t>z.delay+.25)z.dead=true;}
  ZN=ZN.filter(z=>!z.dead);
  for(const b of BM){b.t+=dt;if(b.k==='zap'){continue;}const act=b.t>=b.delay&&b.t<b.delay+b.dur;
    if(act&&!b.hit){const x2=b.x+Math.cos(b.a)*b.len,y2=b.y+Math.sin(b.a)*b.len;if(segDist(P.x,P.y-8,b.x,b.y,x2,y2)<b.w/2+P.r*.6){b.hit=true;hurtPlayer(b.dmg,b.x,b.y);}if(!b.sh){b.sh=1;shk(7);SFX.boom();}}}
@@ -107,13 +109,13 @@ function updHazards(dt){
  PR=PR.filter(p=>p.life>0);}
 // ---------- waves ----------
 function planWave(w){const q=[];const boss=w%5===0;let budget=4+w*2.1;const pool=[['soldier',0,1],['archer',2,1.6],['shield',3,2],['berserk',4,2.8],['mage',5,2.4],['knight',8,3.6]];
- if(boss){const b=['boss1','boss2','boss3'][(w/5-1)%3|0];q.push(b);budget*=.45;}
+ if(boss){const b=['boss1','boss2','boss3','boss4'][(w/5-1)%4|0];q.push(b);budget*=.45;}
  const av=pool.filter(p=>w>=p[1]||p[1]===0);let guard=0;while(budget>0&&guard++<60){const p=av[(rnd()*av.length)|0];if(p[2]>budget+.5&&p[0]!=='soldier')continue;q.push(p[0]);budget-=p[2];}
  return q;}
 function makeTraps(){TR=[];if(wave<3)return;const n=Math.min(4,1+Math.floor(wave/3));for(let i=0;i<n;i++){let x,y,ok;do{x=R(AX0+40,AX1-40);y=R(AY0+50,AY1-30);ok=dist(x,y,P.x,P.y)>90;}while(!ok);TR.push({x,y,r:22,ph:i*1.3,cd:0});}}
 function startWave(){mut=(wave>=3&&wave%5!==0&&rnd()<.65)?['RÁPIDOS','BLINDADOS','METEOROS'][(rnd()*3)|0]:'';makeTraps();mtT=3;queue=planWave(wave);waveClearT=0;P.hp=Math.min(P.max,P.hp+P.max*.12);const boss=wave%5===0;banner(boss?'¡JEFE!':'OLEADA '+wave,boss?DEF[queue[0]].name:(mut?'¡'+mut+'!':'prepárate...'),1.8);spawnT=1.2;}
 let spawnT=0,mtT=3;
-function updWaves(dt){if(scene!=='play')return;if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),10);
+function updWaves(dt){if(scene!=='play')return;for(const e of E){if(e.dead||e.spawn>0)continue;if(e.state==='wind'||e.state==='charge'){const t=e.type;if(t==='soldier'||t==='knight')hint('par','¡COLA justo cuando te van a golpear = PARADA!');else if(t==='archer')hint('arc','DASH atraviesa las flechas · la COLA las rebota');else if(t==='shield')hint('shl','El escudo para el fuego: rómpelo con el 3er golpe de COLA');else if(t==='berserk')hint('ber','¡DASH al embestir = ESQUIVA PERFECTA!');else if(t==='mage')hint('mag','Sal del círculo morado antes de que explote');}if(e.boss)hint('bos','Los jefes quedan aturdidos si chocan contra el muro');}if(mut==='METEOROS'&&!P.dead){mtT-=dt;if(mtT<=0){mtT=R(2.2,3.4);addZone(clamp(P.x+R(-90,90),AX0+14,AX1-14),clamp(P.y+R(-80,80),AY0+10,AY1-4),46,1.1,14,null,{meteor:1});}}spawnT-=dt;const alive=E.filter(e=>!e.dead).length,cap=Math.min(5+Math.floor(wave/2),10);
  if(queue.length&&spawnT<=0&&alive<cap){const t=queue.shift();spawnEnemy(t);spawnT=t.startsWith('boss')?.1:Math.max(.5,1.4-wave*.04);}
  if(!queue.length&&!alive&&!P.dead){waveClearT+=dt;if(waveClearT>1.4){openCards();}}}
 const UPG=[

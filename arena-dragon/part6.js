@@ -4,10 +4,11 @@ function render(){
  let sx=0,sy=0;if(shake>0){sx=R(-1,1)*shake*.5;sy=R(-1,1)*shake*.5;}
  ctx.save();ctx.translate(sx,sy);if(zoomK>0&&scene==='play'){const z=1+zoomK;ctx.translate(180,300);ctx.scale(z,z);ctx.translate(-180,-300);}ctx.drawImage(FLOOR,0,0);drawTorches();
  if(scene==='menu'){drawMenu();ctx.restore();return;}
- drawTraps();drawTelegraphs();drawParticles(false);
+ drawDust();drawTraps();drawTelegraphs();drawParticles(false);
  // depth sort
  const L=[];for(const e of E)if(!e.dead)L.push([e.y,e]);L.push([P.y,P]);L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L){if(o===P)drawDragon(P);else drawEnemy(o);}
  for(const c of CP){ctx.save();ctx.globalAlpha=Math.max(0,1-Math.max(0,c.dieT-.5)/.6);ctx.translate(c.x,c.y+(c.zz||0));ctx.rotate(Math.max(-1.6,Math.min(1.6,c.rot||0)));ctx.translate(-c.x,-c.y);drawEnemy(c);ctx.restore();}
+ if(P.firing){ctx.save();ctx.globalCompositeOperation='lighter';const lx=P.x+Math.cos(P.aim)*70,ly=P.y-20+Math.sin(P.aim)*70,gr=ctx.createRadialGradient(lx,ly,5,lx,ly,150);gr.addColorStop(0,'rgba(255,140,50,.32)');gr.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=gr;ctx.fillRect(lx-150,ly-150,300,300);ctx.restore();}
  drawFX();drawParticles(true);
  for(const f of FT){const k=f.t/f.life;ctx.globalAlpha=k>.7?(1-k)/.3:1;txt(f.s,f.x,f.y,f.sz,f.col);ctx.globalAlpha=1;}
  ctx.restore();
@@ -18,6 +19,7 @@ function render(){
  if(slowT>0){ctx.strokeStyle='rgba(120,230,255,.35)';ctx.lineWidth=14;ctx.strokeRect(0,0,W,FLOORB);}
  drawHUD();
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
+ if(hintT>0){const a=Math.min(1,hintT*2,(4.2-hintT)*4);ctx.globalAlpha=a;panel(20,474,W-40,30,10);txt(hintTxt,W/2,489,11.5,'#ffe9b0');ctx.globalAlpha=1;}
  if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');}
  if(scene==='pick')drawCards();
  if(scene==='over')drawOver();

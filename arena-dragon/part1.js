@@ -42,6 +42,8 @@ let mut='',TR=[],CP=[],P,E=[],PR=[],ZN=[],BM=[],PT=[],FT=[],SL=[],PK=[],SPAWN=[]
 const newU=()=>({fire:1,tail:1,hp:100,spd:1,cool:1,dashCd:1,burn:1,vamp:0,furia:1,armor:0,boom:0,chain:0,reflect:0,crit:0,pierce:0});
 function vib(n){try{if(navigator.vibrate&&!muted)navigator.vibrate(n);}catch(e){}}
 function banner(t,s,d=1.6){bannerTxt=t;bannerSub=s||'';bannerT=d;}
+let hintT=0,hintTxt='',tut=(()=>{try{return JSON.parse(localStorage.getItem('dd_tut')||'{}');}catch(e){return{};}})();
+function hint(k,s){if(tut[k])return;tut[k]=1;try{localStorage.setItem('dd_tut',JSON.stringify(tut));}catch(e){}hintTxt=s;hintT=4.2;}
 let zoomK=0;function shk(n){shake=Math.max(shake,n);if(n>=14)zoomK=Math.max(zoomK,n>=22?.07:.04);}
 function hitstop(t){freeze=Math.max(freeze,t);}
 function ftxt(x,y,s,col='#fff',sz=12,life=.8){if(FT.length<60)FT.push({x,y,s,col,sz,t:0,life,vx:R(-10,10)});}
