@@ -25,7 +25,7 @@ function render(){
  if(bannerT>0){const k=bannerT,a=Math.min(1,k*3);ctx.globalAlpha=a;const sc=1+Math.max(0,k-1.3)*.8;ctx.save();ctx.translate(W/2,230);ctx.scale(sc,sc);txt(bannerTxt,0,0,34,'#ffe36a');if(bannerSub)txt(bannerSub,0,30,15,'#fff');ctx.restore();ctx.globalAlpha=1;}
  if(hintT>0){const a=Math.min(1,hintT*2,(4.2-hintT)*4);ctx.globalAlpha=a;panel(20,474,W-40,30,10);txt(hintTxt,W/2,489,11.5,'#ffe9b0');ctx.globalAlpha=1;}
  if(paused){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);txt('PAUSA',W/2,250,40,'#ffe36a');txt('toca para seguir',W/2,300,14,'#fff');panel(110,350,140,44,12);txt(muted?'SONIDO: NO':'SONIDO: SÍ',180,372,15,muted?'#ff8a7a':'#9fe08a');panel(110,410,140,40,12);txt('ABANDONAR',180,430,14,'#ff9a8a');}
- if(scene==='pick')drawCards();
+ if(scene==='pick')drawCards();if(scene==='win')drawWin();
  if(scene==='over')drawOver();
 }
 function drawMenu(){
@@ -55,7 +55,12 @@ function drawOver(){ctx.fillStyle='rgba(30,0,0,.78)';ctx.fillRect(0,0,W,H);txt('
  panel(30,160,300,260,14);const rows=[['Oleada',wave],['Puntos',score],['Récord',Math.max(best,score)],['Enemigos',stats.kills],['Mejor combo',bestCombo],['Paradas',stats.parry],['Esquivas perfectas',stats.perfect],['Rugidos',stats.roars]];
  rows.forEach((r,i)=>{txt(r[0],50,186+i*29,14,'#e8d8c0','left');txt(String(r[1]),310,186+i*29,15,'#ffe36a','right');});
  txt('+'+gemGain+' ◆ gemas',W/2,432,18,'#9fd8ff');const p=1+Math.sin(time*5)*.05;ctx.save();ctx.translate(W/2,500);ctx.scale(p,p);panel(-110,-28,220,56,14,'rgba(80,30,10,.9)');txt('OTRA VEZ',0,0,26,'#ffe36a');ctx.restore();panel(W/2-60,570,120,34,10);txt('MENÚ',W/2,587,16,'#e8d8c0');}
-function uiTap(x,y){if(scene==='menu'){if(y>212&&y<248&&Math.abs(x-W/2)<90){gmode=gmode==='boss'?'wave':'boss';SFX.pick();return;}if(y>580&&y<625){scene='forge';return;}startGame();return;}
+function drawWin(){ctx.fillStyle='rgba(18,10,0,.84)';ctx.fillRect(0,0,W,H);for(let i=0;i<14;i++){const a=time*.6+i*.45;ctx.fillStyle=`rgba(255,${180+i*5},60,${.5+.3*Math.sin(time*3+i)})`;ctx.beginPath();ctx.arc(W/2+Math.cos(a*1.3+i)*150,120+Math.sin(a+i*2)*60,2+(i%3),0,TAU);ctx.fill();}
+ const p=1+Math.sin(time*3)*.04;ctx.save();ctx.translate(W/2,100);ctx.scale(p,p);txt('¡VICTORIA!',0,0,44,'#ffd54a');ctx.restore();txt('La arena es tuya, Gran Dragón',W/2,148,14,'#f3dfb0');
+ panel(30,176,300,240,14);const rows=[['Oleada',wave],['Puntos',score],['Enemigos',stats.kills],['Mejor combo',bestCombo],['Paradas',stats.parry],['Esquivas perfectas',stats.perfect],['Rugidos',stats.roars]];
+ rows.forEach((r,i)=>{txt(r[0],50,204+i*29,14,'#e8d8c0','left');txt(String(r[1]),310,204+i*29,15,'#ffe36a','right');});
+ txt('+'+winGems+' ◆ gemas de victoria',W/2,436,16,'#9fd8ff');panel(W/2-120,466,240,52,14,'rgba(80,50,10,.92)');txt('SEGUIR (INFINITO)',W/2,492,20,'#ffe36a');panel(W/2-60,545,120,34,10);txt('MENÚ',W/2,562,16,'#e8d8c0');}
+function uiTap(x,y){if(scene==='win'){if(y>530){P.hp=0;P.dead=true;endRun();scene='menu';}else if(y>455)openCards();return;}if(scene==='menu'){if(y>212&&y<248&&Math.abs(x-W/2)<90){gmode=gmode==='boss'?'wave':'boss';SFX.pick();return;}if(y>580&&y<625){scene='forge';return;}startGame();return;}
  if(scene==='forge'){if(y>540&&y<590&&Math.abs(x-W/2)<80){scene='menu';return;}if(y>84&&y<112){forgeTab=x<180?0:1;SFX.pick();return;}if(forgeTab===1){SKINS.forEach((sk,i)=>{const r=forgeRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h){if(meta.own.includes(i)){meta.skin=i;drawSkin=i;saveMeta();SFX.pick();}else if(meta.gems>=sk.c){meta.gems-=sk.c;meta.own.push(i);meta.skin=i;drawSkin=i;saveMeta();SFX.pick();}}});return;}META_K.forEach((m,i)=>{const r=forgeRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h){const c=metaCost(m[0]);if(meta.gems>=c&&meta[m[0]]<10){meta.gems-=c;meta[m[0]]++;saveMeta();SFX.pick();}}});return;}
  if(scene==='over'){if(y>560)scene='menu';else if(y>440)startGame();}
  else if(scene==='pick'){cards.forEach((c,i)=>{const r=cardRect(i);if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)chooseCard(i);});}}

@@ -152,6 +152,6 @@ const UPG=[
  {n:'ALIENTO AMPLIO',d:'El fuego cubre más ángulo y alcance',i:'🐉',f:()=>U.wide=1},
  {n:'PIEL DE DRAGÓN',d:'Regeneras vida poco a poco',i:'✚',f:()=>U.regen+=.9},
  {n:'OJO CRÍTICO',d:'Esquiva/parada: crítico más fuerte',i:'◎',f:()=>U.crit++}];
-function openCards(){scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
+let won=false,winGems=0;function openCards(){if(wave===20&&gmode==='wave'&&!won){won=true;winGems=200+Math.floor(score/300);meta.gems+=winGems;saveMeta();scene='win';SFX.roar();return;}scene='pick';const pool=UPG.slice();cards=[];while(cards.length<3&&pool.length)cards.push(pool.splice((rnd()*pool.length)|0,1)[0]);SFX.pick();}
 let bonusPick=false;
 function chooseCard(i){cards[i].f();SFX.pick();if(wave%5===0&&!bonusPick){bonusPick=true;openCards();return;}bonusPick=false;wave+=gmode==='boss'?5:1;PR=[];ZN=[];BM=[];FR=[];scene='play';startWave();}
