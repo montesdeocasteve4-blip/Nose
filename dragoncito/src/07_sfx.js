@@ -67,23 +67,35 @@
     say(`Empiezas en la oleada ${n}` + (given ? ` · +${given} mejoras` : '') );
   }
   let incArmAt = -1e9, incResetAt = -1e9; // (when the Incursions were last reset: the button shows it for a moment)
+  let cfgTab = 'partida'; // (which tab of the settings is open: it is remembered while you play)
   function renderConfig() {
-    shopGold.textContent = '⚙️';
-    shopItems.innerHTML = '';
+    shopGold.textContent = '';
+    shopItems.innerHTML = ''; shopEl.classList.add('cfgmode');
     const row = (ico, name, desc, btnText, onClick, extra) => {
       const r = document.createElement('div'); r.className = 'item';
       r.innerHTML = `<div class="ico">${ico}</div><div class="info"><div class="name">${name}</div><div class="desc">${desc}</div></div>`;
       if (extra) r.querySelector('.info').appendChild(extra);
       if (btnText) { const b = document.createElement('button'); b.textContent = btnText; b.addEventListener('click', onClick); r.appendChild(b); }
-      shopItems.appendChild(r);
+      shopItems.appendChild(r); return r;
     };
     const sec = t => { const h = document.createElement('div'); h.className = 'cfg-sec'; h.textContent = t; shopItems.appendChild(h); };
-    // ----- which game -----
-    sec('Experiencia');
+    const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+    // ----- the tabs, like the menu of a game -----
+    const TABS = [['partida', '🎮', 'Partida'], ['sonido', '🔊', 'Sonido'], ['controles', '🕹️', 'Teclas'], ['extras', '🎓', 'Extras'], ['datos', '💾', 'Datos']].concat(PROFILE === 'test' ? [['trucos', '🛠️', 'Trucos']] : []);
+    if (!TABS.some(t => t[0] === cfgTab)) cfgTab = 'partida';
+    const tb = el('div', 'cfg-tabs'); for (const [id, ico, name] of TABS) { const b = el('button', 'cfg-tab' + (cfgTab === id ? ' on' : ''), `<span>${ico}</span><b>${name}</b>`); b.addEventListener('click', () => { if (cfgTab === id) return; cfgTab = id; try { sfx('pick'); } catch (e) {} renderConfig(); const pn = shopEl.querySelector('.panel'); if (pn) pn.scrollTop = 0; }); tb.appendChild(b); } shopItems.appendChild(tb);
+    const tog = (ico, name, desc, on, fn) => { const r = row(ico, name, desc); r.classList.add('cfg-togrow'); const b = el('button', 'cfg-sw' + (on ? ' on' : ''), '<i></i>'); b.setAttribute('aria-label', name); b.addEventListener('click', fn); r.appendChild(b); return r; };
+    const slider = (r, val, fn) => { const w = el('div', 'cfg-slide'), i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = Math.round(val * 100); const n = el('b', '', i.value + '%'); i.addEventListener('input', () => { n.textContent = i.value + '%'; fn(i.value / 100); }); w.append(i, n); r.querySelector('.info').appendChild(w); };
+    if (cfgTab === 'partida') {
+      const lv = Math.max(1, up.lv || 1), need = lv >= LV_MAX ? 0 : lvNeed(lv), xp = Math.floor(up.xp || 0), pct = need ? Math.min(100, xp / need * 100) : 100;
+      const PN = { normal: 'Partida principal', slot2: 'Partida 2', fresh: 'Normal de prueba', test: 'Modo test' };
+      const hero = el('div', 'cfg-hero', `<div class="cfg-badge"><small>NV</small><b>${lv}</b></div><div class="cfg-hinfo"><div class="cfg-hname">🐉 Dragoncito</div><div class="cfg-hprof">${PN[PROFILE] || PROFILE}</div><div class="cfg-xp"><div style="width:${pct}%"></div></div><div class="cfg-hxp">${need ? `${xp} / ${need} XP` : 'Nivel máximo'}${BR.wave > 0 ? ` · 🚩 Oleada ${BR.wave}` : ''}</div></div>`);
+      shopItems.appendChild(hero);
+      sec('Progreso');
     { let arm = 0; const lv = Math.max(1, up.lv || 1);
-      row('⭐', 'Tu experiencia', `Nivel ${lv} · ${Math.floor(up.xp || 0)} / ${lv >= LV_MAX ? '—' : lvNeed(lv)} XP. Se guarda sola: al morir o recargar sigues con tu nivel.`, 'Reiniciar a nivel 1', function () { if (Date.now() - arm < 2000) { resetXp(); renderConfig(); return; } arm = Date.now(); this.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (this.isConnected && Date.now() - arm >= 1950) this.textContent = 'Reiniciar a nivel 1'; }, 2100); }); }
+      row('⭐', 'Tu experiencia', 'Se guarda sola: al morir o recargar sigues con tu nivel. Aquí puedes volver a empezar desde el nivel 1.', 'Reiniciar a nivel 1', function () { if (Date.now() - arm < 2000) { resetXp(); renderConfig(); return; } arm = Date.now(); this.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (this.isConnected && Date.now() - arm >= 1950) this.textContent = 'Reiniciar a nivel 1'; }, 2100); }); }
     { let arm = 0; row('🚩', 'Oleada guardada', BR.wave > 0 ? `Tu último punto de descanso: oleada ${BR.wave}. Se conserva aunque recargues la página.` : 'Todavía no hay ninguna. Se guarda al superar cada 5 oleadas.', BR.wave > 0 ? 'Borrar' : '', function () { if (Date.now() - arm < 2000) { BR.wave = 0; brSave(); renderConfig(); return; } arm = Date.now(); this.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (this.isConnected && Date.now() - arm >= 1950) this.textContent = 'Borrar'; }, 2100); }); }
-    sec('Modo de juego');
+    sec('Ranuras de partida');
     const prof = document.createElement('div'); prof.className = 'prof-grid';
     for (const [id, ico, name, desc] of [['normal', '🎮', 'Normal', 'Tu partida de siempre: aquí se guardan tus cosas.'], ['slot2', '💾', 'Partida 2', 'Una segunda partida normal, guardada aparte de la tuya.'], ['fresh', '🌱', 'Normal de prueba', 'Se juega normal, pero siempre empieza desde cero. No toca tus cosas.'], ['test', '🛠️', 'Test', 'Con trucos para probar. Guardado aparte.']].filter(([id]) => CHEATS || id !== 'test')) {
       const b = document.createElement('button'); b.className = 'prof' + (PROFILE === id ? ' on' : '');
@@ -92,24 +104,41 @@
       prof.appendChild(b);
     }
     shopItems.appendChild(prof);
-    // ----- options for every mode -----
-    sec('Controles de teclado (PC)');
-    row('⌨️', 'Dragón', 'WASD o flechas: moverte · Espacio: fuego (mantén) · X: rasguño · V: volar · C: despertar · 1-4: invocar esbirros · E: abrir cofres · Esc: cerrar paneles');
-    row('♾️', 'Modo infinito', 'P o Esc: pausa y mejoras · 1-3: elegir una mejora');
-    sec('Opciones');
-    row('🎵', 'Música de fondo', cfg.music === false ? 'Desactivada.' : 'Activada.', cfg.music === false ? 'Activar' : 'Quitar', () => {
-      cfg.music = cfg.music === false; saveCfg();
-      musicStart();
-      if (music.ac) { const t = music.ac.currentTime; music.out.gain.cancelScheduledValues(t); music.out.gain.setValueAtTime(cfg.music ? 0.35 : 0, t); music.next = t + 0.1; }
-      renderConfig();
-    });
-    row('🔊', 'Efectos de sonido', cfg.sfx === false ? 'Desactivados.' : 'Activados.', cfg.sfx === false ? 'Activar' : 'Quitar', () => { cfg.sfx = cfg.sfx === false; saveCfg(); renderConfig(); });
-    if (false) row('♻️', 'Vender comunes automáticamente', `Los objetos comunes que salgan de un cofre se venden solos por lingotes. ${cfg.autoSell ? 'Activado.' : 'Desactivado.'}`, cfg.autoSell ? 'Quitar' : 'Activar', () => { cfg.autoSell = !cfg.autoSell; saveCfg(); renderConfig(); });
+    } else if (cfgTab === 'sonido') {
+      sec('Audio');
+      const mr = tog('🎵', 'Música', cfg.music === false ? 'Apagada.' : 'Encendida.', cfg.music !== false, () => {
+        cfg.music = cfg.music === false; saveCfg();
+        musicStart();
+        if (music.ac) { const t = music.ac.currentTime; music.out.gain.cancelScheduledValues(t); music.out.gain.setValueAtTime(cfg.music ? 0.35 : 0, t); music.next = t + 0.1; }
+        renderConfig();
+      });
+      slider(mr, cfg.musV === undefined ? 1 : cfg.musV, v => { cfg.musV = v; saveCfg(); if (music.mv) music.mv.gain.setTargetAtTime(v, music.ac.currentTime, .05); });
+      const sr = tog('💥', 'Efectos de sonido', cfg.sfx === false ? 'Apagados.' : 'Encendidos.', cfg.sfx !== false, () => { cfg.sfx = cfg.sfx === false; saveCfg(); renderConfig(); });
+      slider(sr, cfg.sfxV === undefined ? 1 : cfg.sfxV, v => { cfg.sfxV = v; saveCfg(); if (music.fx) music.fx.gain.setTargetAtTime(.6 * v, music.ac.currentTime, .05); });
+    } else if (cfgTab === 'controles') {
+      sec('Teclado (PC)');
+      const keys = (ks, what) => { const r = el('div', 'cfg-key'), k = el('div', 'cfg-caps'); for (const c of ks) k.appendChild(el('kbd', c.length > 3 ? 'wide' : '', c)); r.append(k, el('span', '', what)); shopItems.appendChild(r); };
+      keys(['W', 'A', 'S', 'D'], 'Moverse (o flechas)'); keys(['Espacio'], 'Fuego (mantén)'); keys(['X'], 'Rasguño'); keys(['V'], 'Volar'); keys(['C'], 'Despertar'); keys(['1', '2', '3', '4'], 'Invocar esbirros'); keys(['E'], 'Abrir cofres'); keys(['Esc'], 'Cerrar paneles');
+      sec('Modo infinito'); keys(['P'], 'Pausa y mejoras'); keys(['1', '2', '3'], 'Elegir una mejora');
+      sec('Pantalla táctil'); shopItems.appendChild(el('div', 'cfg-note', 'Joystick a la izquierda para moverte. 🔥 fuego (mantén), 🐾 rasguño y 🪽 volar a la derecha.'));
+    } else if (cfgTab === 'extras') {
+      sec('Práctica y espectáculo');
     row('🎓', 'Tutorial', 'Practica tus 4 ataques básicos contra un caballero muy débil que aguanta todo lo que quieras.', 'Empezar', () => startTutorial());
     row('🏟️', 'Modo Arena', 'Elige 2 jefes y míralos pelear entre ellos en una arena grande, con sus entradas.', 'Elegir', () => openShop('arena'));
-    // ----- cheats: only in the test game -----
-    if (PROFILE === 'test') {
-      sec('Trucos (modo test)');
+    } else if (cfgTab === 'datos') {
+    sec('Zona de peligro');
+    { const done = Date.now() - incResetAt < 4000; row('🌀', 'Reiniciar Incursiones', done ? '✅ ¡Listo! Incursiones reiniciadas: la historia empieza otra vez desde la primera animación.' : 'Borra el progreso de Incursiones (historia, prisión y misión final): la historia empieza otra vez desde la primera animación.', done ? '✅ Reiniciado' : 'Reiniciar', function () { if (!done && Date.now() - incArmAt > 2000) { incArmAt = Date.now(); this.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (this.isConnected && Date.now() - incArmAt >= 1950) this.textContent = 'Reiniciar'; }, 2100); return; } if (done) return; incArmAt = -1e9; incResetAll(); incResetAt = Date.now(); sfx('claw'); say('🌀 Incursiones reiniciadas', '#7ef0ff', true); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} renderConfig(); setTimeout(() => { if (shopOpen) renderConfig(); }, 4100); }); }
+    row('🏘️', 'Reiniciar solo el pueblo', townArm ? '¿Seguro? Se borra todo lo del pueblo (gremio, compañeros, armas, nivel y exp de ese modo). El resto del juego no se toca.' : 'Borra únicamente el progreso del pueblo: gremio, compañeros, armas, pociones, exp y rango de ese modo. El juego principal se queda como está.',
+      townArm ? '¡Sí, reiniciar el pueblo!' : 'Reiniciar pueblo', () => {
+        if (!townArm) { townArm = true; renderConfig(); setTimeout(() => { if (townArm) { townArm = false; if (shopOpen) renderConfig(); } }, 6000); return; }
+        wipeTown();
+      });
+    row('🗑️', 'Borrar todo el progreso', resetArm ? '¿Seguro? Se borra absolutamente todo y el juego empieza desde cero. No hay vuelta atrás.' : 'Borra TODO lo ganado, en todos los perfiles: nivel, experiencia, oro, rango de mazmorra, decoraciones, ataques, minis, objetos, mapas conquistados y opciones.',
+      resetArm ? '¡Sí, borrar TODO!' : 'Borrar todo', () => {
+        if (!resetArm) { resetArm = true; renderConfig(); setTimeout(() => { if (resetArm) { resetArm = false; if (shopOpen) renderConfig(); } }, 6000); return; }
+        wipeEverything();
+      });      for (const it of shopItems.querySelectorAll('.item')) it.classList.add('cfg-danger');
+    } else if (cfgTab === 'trucos') {
       row('💪', 'Daño contra esbirros', `Tu daño contra los esbirros se multiplica por ${MINION_KILL}: caen casi de un golpe. Los jefes y minijefes reciben el daño normal. ${cfg.minionKill ? 'Activado.' : 'Desactivado.'}`, cfg.minionKill ? 'Quitar' : 'Activar', () => {
         cfg.minionKill = !cfg.minionKill; saveCfg(); renderConfig();
       });
@@ -139,19 +168,8 @@
       plus.addEventListener('click', () => { cfg.startWave = Math.min(30, cfg.startWave + 1); num.textContent = cfg.startWave; saveCfg(); });
       step.append(minus, num, plus);
       row('⏩', 'Saltar a una oleada', 'Reinicia la partida y empieza en la oleada que elijas. Ganas 1 mejora por cada 3 oleadas saltadas.', 'Jugar', () => startAtWave(cfg.startWave), step);
+    
     }
-    sec('Partida');
-    { const done = Date.now() - incResetAt < 4000; row('🌀', 'Reiniciar Incursiones', done ? '✅ ¡Listo! Incursiones reiniciadas: la historia empieza otra vez desde la primera animación.' : 'Borra el progreso de Incursiones (historia, prisión y misión final): la historia empieza otra vez desde la primera animación.', done ? '✅ Reiniciado' : 'Reiniciar', function () { if (!done && Date.now() - incArmAt > 2000) { incArmAt = Date.now(); this.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (this.isConnected && Date.now() - incArmAt >= 1950) this.textContent = 'Reiniciar'; }, 2100); return; } if (done) return; incArmAt = -1e9; incResetAll(); incResetAt = Date.now(); sfx('claw'); say('🌀 Incursiones reiniciadas', '#7ef0ff', true); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} renderConfig(); setTimeout(() => { if (shopOpen) renderConfig(); }, 4100); }); }
-    row('🏘️', 'Reiniciar solo el pueblo', townArm ? '¿Seguro? Se borra todo lo del pueblo (gremio, compañeros, armas, nivel y exp de ese modo). El resto del juego no se toca.' : 'Borra únicamente el progreso del pueblo: gremio, compañeros, armas, pociones, exp y rango de ese modo. El juego principal se queda como está.',
-      townArm ? '¡Sí, reiniciar el pueblo!' : 'Reiniciar pueblo', () => {
-        if (!townArm) { townArm = true; renderConfig(); setTimeout(() => { if (townArm) { townArm = false; if (shopOpen) renderConfig(); } }, 6000); return; }
-        wipeTown();
-      });
-    row('🗑️', 'Borrar todo el progreso', resetArm ? '¿Seguro? Se borra absolutamente todo y el juego empieza desde cero. No hay vuelta atrás.' : 'Borra TODO lo ganado, en todos los perfiles: nivel, experiencia, oro, rango de mazmorra, decoraciones, ataques, minis, objetos, mapas conquistados y opciones.',
-      resetArm ? '¡Sí, borrar TODO!' : 'Borrar todo', () => {
-        if (!resetArm) { resetArm = true; renderConfig(); setTimeout(() => { if (resetArm) { resetArm = false; if (shopOpen) renderConfig(); } }, 6000); return; }
-        wipeEverything();
-      });
   }
   function wipeTown() { // only the Dungeon Story save goes
     try { const keys = Object.keys(localStorage); Storage.prototype.setItem = function () {}; for (const k of keys) if (k.startsWith(SAVE_PREFIX) && /dstory/i.test(k)) Storage.prototype.removeItem.call(localStorage, k); } catch (e) {}
@@ -251,7 +269,7 @@
     panelTitle.textContent = mode === 'v2' ? 'Viajes 2.0' : mode === 'chal' ? 'Desafíos' : mode === 'endless' ? 'Modo infinito' : mode === 'arena' ? 'Arena de jefes' : mode === 'barena' ? 'Boss Arena' : mode === 'map' ? 'Mapa' : mode === 'up' ? 'Mejoras del dragón' : mode === 'alm' ? 'Almanaque' : mode === 'cfg' ? 'Configuración' : mode === 'inv' ? 'Inventario' : 'Esbirros';
     shopEl.querySelector('.sub').textContent = mode === 'v2' ? 'Los mapas recorridos hasta ahora, en el orden del viaje.' : mode === 'chal' ? 'Retos sueltos, distintos a todo lo demás.' : mode === 'endless' ? 'Oleadas sin fin con el dragón base. Cada 3 oleadas, un jefe y una mejora.' : mode === 'arena' ? 'Elige 2 jefes y míralos pelear, con todo y sus entradas.' : mode === 'barena' ? 'Dos jefes se enfrentan en un pueblo que se puede destruir.' : mode === 'map' ? 'Toca un lugar para atacarlo.' : mode === 'min' ? 'Sube de nivel a tus esbirros con cristales mágicos.' : mode === 'alm' ? 'Todo lo que sabes de quienes entran a tu mazmorra.' : mode === 'cfg' ? 'Opciones para practicar. El juego está en pausa.' : mode === 'inv' ? 'Tus armas y armaduras. Equípalas a tus esbirros.' : 'El juego está en pausa mientras compras.';
     if (mode === 'atk') { panelTitle.textContent = 'Ataques'; shopEl.querySelector('.sub').textContent = 'Cambia tus ataques. El juego está en pausa.'; }
-    shopOpen = true; fireHeld = false; fireBtn.classList.remove('on'); shopEl.classList.toggle('v2mode', mode === 'v2');
+    shopOpen = true; fireHeld = false; fireBtn.classList.remove('on'); shopEl.classList.toggle('v2mode', mode === 'v2'); shopEl.classList.toggle('cfgmode', mode === 'cfg');
     joy.id = null; joy.active = false; joy.x = joy.y = 0;
     ({ atk: renderAttacks, up: renderUpgrades, min: renderMinions, alm: () => renderAlmanac(), cfg: renderConfig, map: renderMap, chal: renderChallenges, arena: renderArenaPick, barena: renderBossArenaPick, endless: renderEndless, v2: renderViajes2 })[mode](); shopEl.style.display = 'flex'; hideHint();
   }

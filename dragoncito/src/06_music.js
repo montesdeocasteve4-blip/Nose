@@ -141,8 +141,8 @@
     try {
       if (!music.ac) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        music.ac = new AC(); music.out = music.ac.createGain(); music.out.gain.value = cfg.music === false ? 0 : 0.35; music.out.connect(music.ac.destination);
-        music.fx = music.ac.createGain(); music.fx.gain.value = 0.6; music.fx.connect(music.ac.destination);
+        music.ac = new AC(); music.out = music.ac.createGain(); music.out.gain.value = cfg.music === false ? 0 : 0.35; music.mv = music.ac.createGain(); music.mv.gain.value = cfg.musV === undefined ? 1 : cfg.musV; music.out.connect(music.mv); music.mv.connect(music.ac.destination);
+        music.fx = music.ac.createGain(); music.fx.gain.value = 0.6 * (cfg.sfxV === undefined ? 1 : cfg.sfxV); music.fx.connect(music.ac.destination);
         music.next = music.ac.currentTime + 0.1; music.timer = setInterval(musicTick, 120);
       }
       if (music.ac.state === 'suspended') music.ac.resume();

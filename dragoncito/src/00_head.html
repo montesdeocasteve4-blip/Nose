@@ -227,6 +227,48 @@
   .cfg-step { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .cfg-step button { min-width: 40px !important; padding: 6px 0 !important; font-size: 18px !important; }
   .cfg-step b { font-size: 20px; min-width: 32px; text-align: center; }
+  /* ===== Settings, styled like the menu of a game ===== */
+  #shop.cfgmode .panel { max-width: 400px; height: calc(100dvh - 32px); max-height: 720px; padding: 0 14px 16px; background: radial-gradient(130% 70% at 50% 0%, #3a2616 0%, #1e140c 55%, #120c08 100%); border: 3px solid #c99a3e; border-radius: 18px; box-shadow: 0 0 0 2px #3a2610, 0 0 0 5px #8a6420, 0 14px 40px rgba(0,0,0,.75), inset 0 0 40px rgba(0,0,0,.55); }
+  #shop.cfgmode h2 { background: linear-gradient(#5a2a14, #3a1a0c); margin: 0 -14px 0; padding: 12px 14px 10px; border-bottom: 2px solid #c99a3e; box-shadow: 0 4px 12px rgba(0,0,0,.5); top: 0; font-family: Georgia, 'Times New Roman', serif; letter-spacing: .04em; text-shadow: 0 2px 0 #2a1006, 0 0 12px rgba(255,190,90,.35); }
+  #shop.cfgmode h2 #panelTitle::before { content: '⚙️ '; }
+  #shop.cfgmode .sub { display: none; }
+  .cfg-tabs { position: sticky; top: 52px; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 10px 0 8px; margin: 0 -2px 4px; background: linear-gradient(#1e140c 80%, rgba(30,20,12,0)); scrollbar-width: none; }
+  .cfg-tabs::-webkit-scrollbar { display: none; }
+  .cfg-tab { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 6px 5px; border-radius: 12px; border: 2px solid #5a4024; background: linear-gradient(#3a2818, #24180e); color: #c8b490; font: inherit; cursor: pointer; box-shadow: 0 3px 0 #120a04; transition: transform .08s; }
+  .cfg-tab span { font-size: 19px; line-height: 1.1; } .cfg-tab b { font-size: 9px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cfg-tab.on { border-color: #ffcf6b; color: #2a1606; background: linear-gradient(#ffd77a, #d2961e); box-shadow: 0 3px 0 #6a4410, 0 0 14px rgba(255,200,90,.45); transform: translateY(-1px); }
+  .cfg-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 #120a04; }
+  #shop.cfgmode .cfg-sec { font-family: Georgia, serif; font-size: 12.5px; color: #ffcf6b; display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+  #shop.cfgmode .cfg-sec::before, #shop.cfgmode .cfg-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,207,107,0), rgba(255,207,107,.6), rgba(255,207,107,0)); }
+  #shop.cfgmode .item { border: 2px solid #4a3420; border-radius: 14px; background: linear-gradient(#2e2014, #22170e); padding: 10px 12px; margin: 0 0 8px; box-shadow: inset 0 1px 0 rgba(255,220,160,.08), 0 3px 0 rgba(0,0,0,.35); }
+  #shop.cfgmode .item .ico { font-size: 26px; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: radial-gradient(circle at 40% 35%, #5a3e22, #2a1c10); border: 1px solid #6a4a26; flex-shrink: 0; }
+  #shop.cfgmode .item .name { font-size: 15px; color: #fbe9c4; } #shop.cfgmode .item .desc { font-size: 11.5px; opacity: .7; line-height: 1.35; }
+  #shop.cfgmode .item button { border-radius: 10px; border: 2px solid #ffd77a; background: linear-gradient(#f0bc48, #c4861a); color: #2a1606; box-shadow: 0 3px 0 #6a4410; font-size: 13px; padding: 8px 12px; text-transform: uppercase; letter-spacing: .03em; }
+  #shop.cfgmode .item { flex-wrap: wrap; row-gap: 8px; }
+  #shop.cfgmode .item > button:not(.cfg-sw) { flex: 1 1 100%; margin-left: 54px; }
+  #shop.cfgmode .item.cfg-togrow { flex-wrap: nowrap; }
+  #shop.cfgmode .item button:active { transform: translateY(2px); box-shadow: 0 1px 0 #6a4410; }
+  .cfg-hero { display: flex; align-items: center; gap: 14px; margin: 6px 0 2px; padding: 14px; border-radius: 16px; border: 2px solid #c99a3e; background: linear-gradient(135deg, #4a2a14, #2a180c 60%, #3a2210); box-shadow: inset 0 0 24px rgba(0,0,0,.5), 0 4px 0 rgba(0,0,0,.4); }
+  .cfg-badge { width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 35%, #ffe7a0, #d2961e 60%, #8a5a10); border: 3px solid #fff0c0; box-shadow: 0 0 0 3px #6a4410, 0 0 18px rgba(255,200,90,.5); color: #2a1606; }
+  .cfg-badge small { font-size: 9px; font-weight: bold; margin-bottom: -4px; } .cfg-badge b { font-size: 26px; font-family: Georgia, serif; }
+  .cfg-hinfo { flex: 1; min-width: 0; } .cfg-hname { font-family: Georgia, serif; font-size: 18px; font-weight: bold; color: #fff0c8; } .cfg-hprof { font-size: 11px; color: #ffcf6b; opacity: .85; margin-bottom: 6px; }
+  .cfg-xp { height: 10px; border-radius: 6px; background: #1a0e06; border: 1px solid #6a4a26; overflow: hidden; } .cfg-xp div { height: 100%; background: linear-gradient(90deg, #7ae0ff, #4aa0ff); box-shadow: 0 0 8px #4aa0ff; }
+  .cfg-hxp { font-size: 11px; opacity: .8; margin-top: 4px; }
+  #shop.cfgmode .prof-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  #shop.cfgmode .prof { border-radius: 14px; padding: 10px 6px; background: linear-gradient(#2e2014, #22170e); border-color: #4a3420; box-shadow: 0 3px 0 rgba(0,0,0,.35); position: relative; }
+  #shop.cfgmode .prof.on { border-color: #ffcf6b; background: linear-gradient(#5a3e18, #3a2610); box-shadow: 0 0 14px rgba(255,207,107,.45), 0 3px 0 #6a4410; }
+  #shop.cfgmode .prof.on::after { content: 'ACTIVA'; position: absolute; top: -8px; right: 8px; font-size: 9px; font-weight: bold; letter-spacing: .08em; padding: 2px 7px; border-radius: 8px; background: #ffcf6b; color: #2a1606; }
+  .cfg-sw { width: 54px; height: 30px; border-radius: 16px; border: 2px solid #5a4024; background: #1a0e06; position: relative; flex-shrink: 0; cursor: pointer; padding: 0 !important; min-width: 0 !important; box-shadow: inset 0 2px 6px rgba(0,0,0,.6) !important; }
+  .cfg-sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(#a8987c, #6a5a40); transition: left .15s, background .15s; }
+  .cfg-sw.on { border-color: #ffcf6b !important; background: linear-gradient(#5aa04a, #2a6a24) !important; } .cfg-sw.on i { left: 27px; background: linear-gradient(#fff4d0, #ffcf6b); box-shadow: 0 0 8px rgba(255,220,120,.7); }
+  .cfg-slide { display: flex; align-items: center; gap: 8px; margin-top: 6px; } .cfg-slide input { flex: 1; accent-color: #ffcf6b; } .cfg-slide b { font-size: 12px; min-width: 38px; text-align: right; color: #ffcf6b; }
+  .cfg-key { display: flex; align-items: center; gap: 12px; padding: 7px 10px; margin-bottom: 6px; border-radius: 12px; background: linear-gradient(#2e2014, #22170e); border: 1px solid #4a3420; font-size: 13px; }
+  .cfg-caps { display: flex; gap: 4px; min-width: 120px; flex-wrap: wrap; }
+  .cfg-key kbd { min-width: 26px; height: 26px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font: bold 12px system-ui; color: #2a1606; background: linear-gradient(#fff4d8, #d8c49a); border: 1px solid #8a7450; box-shadow: 0 3px 0 #6a5634; }
+  .cfg-key kbd.wide { min-width: 64px; }
+  .cfg-note { font-size: 12.5px; opacity: .8; padding: 10px 12px; border-radius: 12px; border: 1px dashed #6a4a26; }
+  #shop.cfgmode .item.cfg-danger { border-color: #7a2a20; background: linear-gradient(#3a1812, #24100a); }
+  #shop.cfgmode .item.cfg-danger button { border-color: #ff9a80; background: linear-gradient(#e85a3a, #a82a18); color: #fff2ea; box-shadow: 0 3px 0 #4a120a; }
   .alm-tabs { display: flex; gap: 6px; padding-top: 6px; }
   .alm-tabs button { flex: 1; padding: 8px; border-radius: 10px; border: 2px solid #6a5030; background: #3a2a1c; color: #f3e3c3; font: inherit; font-weight: bold; white-space: nowrap; font-size: 14px; padding-left: 4px; padding-right: 4px; }
   .alm-tabs button.on { background: #d29a1e; color: #2a1d14; border-color: #ffcf6b; }
