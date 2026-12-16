@@ -12,7 +12,7 @@ Con ayuda (nivel antes→después):
 - ninja: 4 muertes; 71→78, 78→86
 - pirate: 7 muertes; 102→112, 112→123, 123→135
 - rival: 360→396
-- mount (Wukong): NO superado; 603→663, 685→754. Con nivel 800 mata al dragón en <1 min.
+- mount (Wukong): el bot genérico no lo pasó (603→663, 685→754). Con tácticas de jugador (huir en fase gigante y sostener la mano de Buda con fuego bajo ella) ganó 2/3 a nivel 800 y murió 3/3 a nivel 484 (recomendado) y 2/2 a nivel 600. Revisar el daño de la fase gigante (~600/s).
 - quetzal: ganó en otras corridas; una vez 700 s con un escudero sin recibir daño (posible fallo del bot).
 
 ## Bugs / por corregir
